@@ -1062,7 +1062,7 @@ function renderResumo(){
   html+='<div class="card" style="margin-top:14px"><h2>Foto do mapa para o WhatsApp</h2>'+
     '<p class="muted small">Gera uma foto da cidade com as quadras marcadas: verde feita, laranja metade e vermelho falta, com os números e a lista.</p>'+
     '<button class="btn whats block" data-share-map style="margin-top:14px">'+icon("compartilhar")+'<span>Compartilhar foto do mapa</span></button>'+
-    '<div class="btn-row"><button class="btn ghost" data-send-qr>Enviar pendentes por QR / link</button>'+
+    '<div class="btn-row"><button class="btn ghost" data-send-qr>Enviar quadras por QR / link</button>'+
     '<button class="btn ghost" data-scan-qr>Escanear QR Code</button></div></div>';
   html+='<div class="card" style="margin-top:14px"><div class="row wrap"><h2 style="flex:1;margin:0">Precisa refazer</h2>'+
     '<button class="btn ghost sm" data-map-filter="refazer">Ver no mapa</button></div>'+
@@ -1577,25 +1577,161 @@ function b64urlDecode(code){
   while(s.length%4)s+="=";
   return decodeURIComponent(escape(atob(s)));
 }
+/* Formato novo (v2), bem compacto: binário com coordenadas quantizadas
+   (1e5, ~1 m), deltas em varint/zigzag e dicionário de bairros, em
+   base64url curto (#q=...). O formato antigo (JSON em #quadras=... /
+   PCQ1:) continua sendo lido em decodeTransfer. */
+function b64urlEncodeBytes(bytes){
+  var bin="";
+  for(var i=0;i<bytes.length;i+=8192)
+    bin+=String.fromCharCode.apply(null,bytes.slice(i,i+8192));
+  return btoa(bin).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+function b64urlDecodeBytes(code){
+  var t=String(code).replace(/-/g,"+").replace(/_/g,"/");
+  while(t.length%4)t+="=";
+  var bin=atob(t),bytes=[];
+  for(var i=0;i<bin.length;i++)bytes.push(bin.charCodeAt(i));
+  return bytes;
+}
+function utf8Bytes(str){
+  if(window.TextEncoder)return Array.prototype.slice.call(new TextEncoder().encode(str));
+  var bin=unescape(encodeURIComponent(str)),out=[];
+  for(var i=0;i<bin.length;i++)out.push(bin.charCodeAt(i));
+  return out;
+}
+function utf8String(bytes){
+  if(window.TextDecoder)return new TextDecoder().decode(new Uint8Array(bytes));
+  var bin="";
+  for(var i=0;i<bytes.length;i++)bin+=String.fromCharCode(bytes[i]);
+  return decodeURIComponent(escape(bin));
+}
 function encodeTransfer(blocks){
-  var city=state.city?[state.city.name,+state.city.lat.toFixed(6),+state.city.lng.toFixed(6),state.city.zoom||14]:null;
-  var groupNames=[];
-  blocks.forEach(function(b){if(b.groupId){var gn=groupName(b.groupId);
-    if(groupNames.indexOf(gn)<0)groupNames.push(gn);}});
-  var list=blocks.map(function(b){
-    var flat=[],plat=0,plng=0;
-    b.polygon.forEach(function(p,i){
-      var la=Math.round(p[0]*1e5),ln=Math.round(p[1]*1e5);
-      if(i===0)flat.push(la,ln);else flat.push(la-plat,ln-plng);
-      plat=la;plng=ln;
-    });
-    var sides=0;["A","B","C","D"].forEach(function(k,i){if(b.sides&&b.sides[k])sides|=1<<i;});
-    return[String(b.id).slice(-10),b.name,b.code||"",b.bairro||"",b.status==="metade"?1:0,
-      b.groupId?groupNames.indexOf(groupName(b.groupId)):-1,b.deadline||"",b.note||"",sides,flat];
+  var bytes=[2];
+  function putVarint(n){n=n>>>0;do{var b=n%128;n=Math.floor(n/128);
+    bytes.push(n?b|128:b);}while(n);}
+  function putZigzag(n){putVarint(n>=0?n*2:-n*2-1);}
+  function putStr(str){var b=utf8Bytes(String(str||""));putVarint(b.length);
+    for(var i=0;i<b.length;i++)bytes.push(b[i]);}
+  var city=state.city||null;
+  var originLat,originLng;
+  if(city){originLat=Math.round(city.lat*1e5);originLng=Math.round(city.lng*1e5);}
+  else{originLat=Math.round(blocks[0].polygon[0][0]*1e5);
+       originLng=Math.round(blocks[0].polygon[0][1]*1e5);}
+  bytes.push(city?1:0);
+  if(city){putStr(city.name);putZigzag(originLat);putZigzag(originLng);
+    bytes.push(Math.min(20,Math.max(1,city.zoom||14)));}
+  else{putZigzag(originLat);putZigzag(originLng);}
+  var groupNames=[],bairros=[];
+  blocks.forEach(function(b){
+    if(b.groupId){var gn=groupName(b.groupId);
+      if(groupNames.indexOf(gn)<0)groupNames.push(gn);}
+    var ba=b.bairro||"";
+    if(bairros.indexOf(ba)<0)bairros.push(ba);
   });
-  return b64urlEncode(JSON.stringify(["PCQ",1,city,groupNames,list]));
+  putVarint(groupNames.length);groupNames.forEach(putStr);
+  putVarint(bairros.length);bairros.forEach(putStr);
+  putVarint(blocks.length);
+  blocks.forEach(function(b){
+    putStr(String(b.id).slice(-10));
+    putStr(b.name);putStr(b.code||"");
+    putVarint(bairros.indexOf(b.bairro||""));
+    var sides=0;["A","B","C","D"].forEach(function(k,i){
+      if(b.sides&&b.sides[k])sides|=1<<i;});
+    var st=b.status==="feita"?2:(b.status==="metade"?1:0);
+    var hasExtra=(b.doneDate||b.doneBy||b.remindDays!=null)?64:0;
+    bytes.push(st|(sides<<2)|hasExtra);
+    putVarint(b.groupId?groupNames.indexOf(groupName(b.groupId))+1:0);
+    var days=0;
+    if(/^\d{4}-\d{2}-\d{2}$/.test(b.deadline||"")){
+      var dp=b.deadline.split("-");
+      days=Math.round(Date.UTC(+dp[0],+dp[1]-1,+dp[2])/86400000)+1;
+    }
+    putVarint(days);
+    putStr(b.note||"");
+    if(hasExtra){
+      var dd=0;
+      if(/^\d{4}-\d{2}-\d{2}$/.test(b.doneDate||"")){
+        var xp=b.doneDate.split("-");
+        dd=Math.round(Date.UTC(+xp[0],+xp[1]-1,+xp[2])/86400000)+1;
+      }
+      putVarint(dd);putStr(b.doneBy||"");
+      putVarint(b.remindDays==null?0:(+b.remindDays)+1);
+    }
+    putVarint(b.polygon.length);
+    var plat=originLat,plng=originLng;
+    b.polygon.forEach(function(pt){
+      var la=Math.round(pt[0]*1e5),ln=Math.round(pt[1]*1e5);
+      putZigzag(la-plat);putZigzag(ln-plng);plat=la;plng=ln;
+    });
+  });
+  return b64urlEncodeBytes(bytes);
+}
+function decodeTransferV2(bytes){
+  var pos=1;
+  function getByte(){if(pos>=bytes.length)throw new Error("curto");return bytes[pos++];}
+  function getVarint(){var n=0,shift=1;
+    for(var i=0;i<6;i++){var b=getByte();n+=(b&127)*shift;
+      if(!(b&128))return n;shift*=128;}
+    throw new Error("varint");}
+  function getZigzag(){var n=getVarint();return n%2?-(n+1)/2:n/2;}
+  function getStr(){var len=getVarint();
+    if(len>2000||pos+len>bytes.length)throw new Error("texto");
+    var out=utf8String(bytes.slice(pos,pos+len));pos+=len;return out;}
+  var hasCity=getByte(),city=null,originLat,originLng;
+  if(hasCity===1){
+    var cname=getStr();originLat=getZigzag();originLng=getZigzag();
+    city={name:cname.slice(0,80),lat:originLat/1e5,lng:originLng/1e5,zoom:getByte()||14};
+    if(Math.abs(city.lat)>90||Math.abs(city.lng)>180)throw new Error("cidade");
+  }else if(hasCity===0){originLat=getZigzag();originLng=getZigzag();}
+  else throw new Error("formato");
+  var groupNames=[],bairros=[],i;
+  var ng=getVarint();if(ng>200)throw new Error("grupos");
+  for(i=0;i<ng;i++)groupNames.push(getStr().slice(0,60));
+  var nb=getVarint();if(nb>500)throw new Error("bairros");
+  for(i=0;i<nb;i++)bairros.push(getStr().slice(0,60));
+  var count=getVarint();
+  if(!count||count>200)throw new Error("quantidade");
+  var blocks=[];
+  for(var bi=0;bi<count;bi++){
+    var id=getStr(),name=getStr(),code=getStr();
+    var bairro=bairros[getVarint()]||"";
+    var flags=getByte();
+    var groupIdx=getVarint();
+    var days=getVarint();
+    var note=getStr();
+    var doneDate="",doneBy="",remindDays=null;
+    if(flags&64){
+      var dd=getVarint();
+      doneDate=dd?new Date((dd-1)*86400000).toISOString().slice(0,10):"";
+      doneBy=getStr().slice(0,80);
+      var rm=getVarint();remindDays=rm?rm-1:null;
+    }
+    var np=getVarint();
+    if(np<3||np>500)throw new Error("pontos");
+    var poly=[],la=originLat,ln=originLng;
+    for(i=0;i<np;i++){
+      la+=getZigzag();ln+=getZigzag();
+      var lat=la/1e5,lng=ln/1e5;
+      if(Math.abs(lat)>90||Math.abs(lng)>180)throw new Error("coordenada");
+      poly.push([lat,lng]);
+    }
+    var sides={};["A","B","C","D"].forEach(function(k,si){
+      sides[k]=!!(flags&(4<<si));});
+    blocks.push({id:String(id||uid()).slice(0,60),
+      name:String(name||"Quadra").slice(0,80),code:String(code||"").slice(0,30),
+      bairro:bairro,status:(flags&3)===2?"feita":((flags&3)===1?"metade":"falta"),
+      groupName:groupIdx?String(groupNames[groupIdx-1]||""):"",
+      deadline:days?new Date((days-1)*86400000).toISOString().slice(0,10):"",
+      note:String(note||"").slice(0,300),sides:sides,polygon:poly,
+      doneDate:doneDate,doneBy:doneBy,remindDays:remindDays});
+  }
+  return{city:city,blocks:blocks};
 }
 function decodeTransfer(code){
+  var bytes=b64urlDecodeBytes(code);
+  if(bytes[0]===2)return decodeTransferV2(bytes);
+  /* formato antigo: JSON em base64url (#quadras=... / PCQ1:) */
   var data=JSON.parse(b64urlDecode(code));
   if(!Array.isArray(data)||data[0]!=="PCQ"||data[1]!==1||!Array.isArray(data[4]))throw new Error("formato");
   if(data[4].length>200)throw new Error("muitas");
@@ -1617,7 +1753,7 @@ function decodeTransfer(code){
       code:String(r[2]||"").slice(0,30),bairro:String(r[3]||"").slice(0,60),
       status:r[4]===1?"metade":"falta",groupName:String(groupNames[+r[5]]||"").slice(0,60),
       deadline:/^\d{4}-\d{2}-\d{2}$/.test(r[6]||"")?r[6]:"",note:String(r[7]||"").slice(0,300),
-      sides:sides,polygon:poly};
+      sides:sides,polygon:poly,doneDate:"",doneBy:"",remindDays:null};
   });
   if(!blocks.length)throw new Error("vazio");
   return{city:city,blocks:blocks};
@@ -1625,49 +1761,65 @@ function decodeTransfer(code){
 function parseTransferText(text){
   text=String(text||"").trim();
   if(!text)throw new Error("vazio");
-  var m=text.match(/[#?&]quadras=([A-Za-z0-9_-]+)/)||text.match(/PCQ1:([A-Za-z0-9_-]+)/);
+  var m=text.match(/[#?&](?:quadras|q)=([A-Za-z0-9_-]+)/)||text.match(/PCQ[12]:([A-Za-z0-9_-]+)/);
   if(m)return decodeTransfer(m[1]);
   if(/^[A-Za-z0-9_-]{20,}$/.test(text))return decodeTransfer(text);
   /* arquivo baixado pode trazer o código no meio do texto */
-  var all=text.match(/[A-Za-z0-9_-]{40,}/g)||[];
+  var all=text.match(/[A-Za-z0-9_-]{30,}/g)||[];
   for(var i=0;i<all.length;i++){try{return decodeTransfer(all[i]);}catch(e){}}
   throw new Error("formato");
 }
+function detectedBase(){
+  /* no endereço publicado (GitHub Pages), o link já nasce pronto,
+     sem precisar colar o endereço na mão */
+  try{
+    if(location.hostname==="carloel27-arch.github.io"){
+      var path=location.pathname.replace(/index\.html?$/,"");
+      if(path.slice(-1)!=="/")path+="/";
+      return "https://carloel27-arch.github.io"+path;
+    }
+  }catch(e){}
+  return "";
+}
 function transferBase(){
   var base=String(state.shareBaseUrl||"").trim().split("#")[0];
-  return /^https?:\/\/[^\s]+$/.test(base)?base:"";
+  if(/^https?:\/\/[^\s]+$/.test(base))return base;
+  return detectedBase();
 }
-function transferLink(code){var base=transferBase();return base?base+"#quadras="+code:"";}
+function transferLink(code){var base=transferBase();return base?base+"#q="+code:"";}
+function drawnBlocks(){return state.blocks.filter(function(b){
+  return b.polygon&&b.polygon.length>=3;});}
 function openSendPending(){
-  var pending=pendingBlocks();
-  if(!pending.length){
-    openSheet(sheetHead("Enviar quadras pendentes")+
-      '<p class="muted">Nenhuma quadra faltando ou pela metade desenhada ainda. '+
-      'Desenhe as quadras e marque como <strong>Falta</strong> ou <strong>Metade</strong> para poder enviar.</p>'+
+  var all=drawnBlocks();
+  if(!all.length){
+    openSheet(sheetHead("Enviar quadras")+
+      '<p class="muted">Nenhuma quadra desenhada ainda. '+
+      'Desenhe as quadras no mapa para poder enviar.</p>'+
       '<button class="btn block" id="sendGoDraw" style="margin-top:16px">Ir para o mapa</button>'+
       '<div class="sheet-foot"><button class="btn ghost" data-close>Voltar</button></div>');
     bindClose($("sheet"));
     $("sendGoDraw").addEventListener("click",function(){closeSheet();showView("mapa");});
     return;
   }
-  var selected={};pending.forEach(function(b){selected[b.id]=true;});
-  openSheet(sheetHead("Enviar quadras pendentes")+
-    '<p class="muted small">Escolha as quadras que faltam. No outro celular, a pessoa escaneia o QR Code '+
-    'ou abre o link, confere a prévia e confirma — as quadras aparecem no mapa dela sem duplicar.</p>'+
-    '<div class="row wrap" style="margin-top:14px"><strong style="flex:1">Quadras pendentes</strong>'+
+  var mode="todas";
+  var selected={};all.forEach(function(b){selected[b.id]=true;});
+  function visible(){return mode==="todas"?all:all.filter(function(b){
+    return b.status==="falta"||b.status==="metade";});}
+  openSheet(sheetHead("Enviar quadras")+
+    '<p class="muted small">Mande <strong>tudinho</strong> — feitas, metade e faltando — ou só as que faltam. '+
+    'No outro celular, a pessoa abre o link ou escaneia o QR Code, confere a prévia e confirma: '+
+    'quadra nova entra no mapa e quadra que já existe é <strong>atualizada</strong>, sem duplicar.</p>'+
+    '<div class="seg" id="sendMode" role="group" aria-label="Quais quadras enviar" style="display:flex;margin-top:14px">'+
+    '<button type="button" data-send-mode="todas" class="on" style="flex:1">Todas as quadras</button>'+
+    '<button type="button" data-send-mode="faltam" style="flex:1">Só as que faltam</button></div>'+
+    '<div class="row wrap" style="margin-top:14px"><strong style="flex:1" id="sendListTitle">Todas as quadras</strong>'+
     '<button class="btn ghost sm" id="sendAll">Marcar todas</button>'+
     '<button class="btn ghost sm" id="sendNone">Desmarcar</button></div>'+
-    '<div class="pick-list" id="sendList">'+pending.map(function(b){
-      return '<label class="checkline"><input type="checkbox" data-send-block="'+esc(b.id)+'" checked>'+
-        '<i class="dot" style="background:'+COLORS[b.status]+';width:14px;height:14px"></i>'+
-        '<span style="flex:1;min-width:0"><strong>'+esc(blockLabel(b))+"</strong>"+
-        (b.bairro?'<br><span class="muted small">'+esc(b.bairro)+"</span>":"")+"</span>"+
-        '<span class="badge '+b.status+'">'+STATUS[b.status]+"</span></label>";
-    }).join("")+"</div>"+
+    '<div class="pick-list" id="sendList"></div>'+
     '<label for="sendBase">Endereço do sistema (link publicado)</label>'+
-    '<input id="sendBase" type="url" inputmode="url" placeholder="https://seu-link-do-sistema" value="'+esc(state.shareBaseUrl||"")+'">'+
-    '<p class="muted small" style="margin-top:6px">Cole uma vez o endereço onde o sistema está publicado (ex.: GitHub Pages). '+
-    'É ele que vira o link e o QR Code que abre direto no outro celular. Fica guardado neste aparelho.</p>'+
+    '<input id="sendBase" type="url" inputmode="url" placeholder="https://seu-link-do-sistema" value="'+esc(transferBase())+'">'+
+    '<p class="muted small" style="margin-top:6px">No endereço publicado ele já vem preenchido. '+
+    'É ele que vira o link curto e o QR Code que abre direto no outro celular.</p>'+
     '<div class="qr-box" id="qrBox"></div>'+
     '<p class="muted small" id="sendCount" style="margin-top:10px;text-align:center"></p>'+
     '<a class="btn whats block" id="sendWhats" target="_blank" rel="noopener" style="margin-top:12px">Enviar link no WhatsApp</a>'+
@@ -1677,21 +1829,41 @@ function openSendPending(){
     '<button class="btn ghost" id="sendFile">Baixar arquivo</button></div>');
   bindClose($("sheet"));
   var current=null;
-  function chosen(){return pending.filter(function(b){return selected[b.id];});}
+  function renderList(){
+    var list=visible();
+    $("sendListTitle").textContent=mode==="todas"?"Todas as quadras":"Só as que faltam";
+    $("sendList").innerHTML=list.length?list.map(function(b){
+      return '<label class="checkline"><input type="checkbox" data-send-block="'+esc(b.id)+'"'+
+        (selected[b.id]?" checked":"")+'>'+
+        '<i class="dot" style="background:'+COLORS[b.status]+';width:14px;height:14px"></i>'+
+        '<span style="flex:1;min-width:0"><strong>'+esc(blockLabel(b))+"</strong>"+
+        (b.bairro?'<br><span class="muted small">'+esc(b.bairro)+
+          (b.doneDate?" · feita em "+fmtDate(b.doneDate):"")+"</span>":"")+"</span>"+
+        '<span class="badge '+b.status+'">'+STATUS[b.status]+"</span></label>";
+    }).join(""):'<p class="muted small" style="padding:12px 4px">Nenhuma quadra faltando ou pela metade. '+
+      'Use “Todas as quadras” para mandar as feitas também.</p>';
+    $("sendList").querySelectorAll("[data-send-block]").forEach(function(cb){
+      cb.addEventListener("change",function(){
+        selected[cb.getAttribute("data-send-block")]=cb.checked;update();});});
+  }
+  function chosen(){return visible().filter(function(b){return selected[b.id];});}
   function update(){
     var list=chosen();
     var box=$("qrBox");
     if(!list.length){current=null;box.innerHTML='<p class="qr-msg">Escolha pelo menos uma quadra.</p>';
       $("sendCount").textContent="";return;}
     var code=encodeTransfer(list),link=transferLink(code);
-    var qrText=link||("PCQ1:"+code);
+    var qrText=link||("PCQ2:"+code);
     current={code:code,link:link,qrText:qrText,count:list.length};
-    $("sendCount").textContent=list.length+" quadra(s) selecionada(s)"+(link
-      ?" · QR Code e link abrem direto no outro celular."
+    var feitas=list.filter(function(b){return b.status==="feita";}).length;
+    $("sendCount").textContent=list.length+" quadra(s) selecionada(s)"+
+      (feitas?" ("+feitas+" feita(s))":"")+(link
+      ?" · link curto com "+link.length+" caracteres, abre direto no outro celular."
       :" · sem o endereço acima, o QR Code só é lido pelo botão Escanear dentro do sistema.");
-    var waText="*Quadras pendentes — Pregação de Campo*\n"+
-      (link?("Abra o link no celular para ver e importar "+list.length+" quadra(s) que faltam:\n"+link)
-           :("Abra o sistema, toque em Escanear QR Code e cole este código:\nPCQ1:"+code));
+    var waText="*Quadras — Pregação de Campo*\n"+
+      (link?("Abra o link no celular para ver, importar e atualizar "+list.length+
+             " quadra(s) (feitas, metade e faltando):\n"+link)
+           :("Abra o sistema, toque em Escanear QR Code e cole este código:\nPCQ2:"+code));
     $("sendWhats").href="https://wa.me/?text="+encodeURIComponent(waText);
     /* QR único quando cabe bem; senão, QR em partes para escanear em sequência */
     var qrParts=null,qrPartIdx=0;
@@ -1706,14 +1878,14 @@ function openSendPending(){
     }
     function drawQr(){
       if(typeof qrcode==="undefined"){
-        box.innerHTML='<p class="qr-msg">O gerador de QR Code não carregou (internet?). Use o link, o código ou o arquivo abaixo.</p>';
+        box.innerHTML='<p class="qr-msg">O gerador de QR Code não carregou. Use o link, o código ou o arquivo abaixo.</p>';
         return;
       }
       var text=qrParts?qrParts[qrPartIdx]:qrText;
       try{
         var qr=qrcode(0,"M");qr.addData(text);qr.make();
         var n=qr.getModuleCount(),size=720,quiet=4,cell=size/(n+quiet*2);
-        box.innerHTML='<canvas id="qrCanvas" width="'+size+'" height="'+size+'" aria-label="QR Code das quadras pendentes"></canvas>'+
+        box.innerHTML='<canvas id="qrCanvas" width="'+size+'" height="'+size+'" aria-label="QR Code das quadras"></canvas>'+
           (qrParts
             ?'<p class="qr-msg" style="padding:12px 4px 2px">Parte '+(qrPartIdx+1)+" de "+qrParts.length+
              " — no outro celular, abra <strong>Escanear QR Code</strong> dentro do sistema e escaneie todas as partes, uma por vez.</p>"+
@@ -1733,14 +1905,17 @@ function openSendPending(){
     }
     drawQr();
   }
-  $("sendList").querySelectorAll("[data-send-block]").forEach(function(cb){
-    cb.addEventListener("change",function(){selected[cb.getAttribute("data-send-block")]=cb.checked;update();});});
+  $("sendMode").querySelectorAll("[data-send-mode]").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      mode=btn.getAttribute("data-send-mode");
+      $("sendMode").querySelectorAll("[data-send-mode]").forEach(function(x){
+        x.classList.toggle("on",x===btn);});
+      renderList();update();
+    });});
   $("sendAll").addEventListener("click",function(){
-    pending.forEach(function(b){selected[b.id]=true;});
-    $("sendList").querySelectorAll("[data-send-block]").forEach(function(cb){cb.checked=true;});update();});
+    visible().forEach(function(b){selected[b.id]=true;});renderList();update();});
   $("sendNone").addEventListener("click",function(){
-    pending.forEach(function(b){selected[b.id]=false;});
-    $("sendList").querySelectorAll("[data-send-block]").forEach(function(cb){cb.checked=false;});update();});
+    visible().forEach(function(b){selected[b.id]=false;});renderList();update();});
   $("sendBase").addEventListener("input",function(){
     state.shareBaseUrl=$("sendBase").value.trim();save();update();});
   $("sendCopyLink").addEventListener("click",function(){
@@ -1749,23 +1924,24 @@ function openSendPending(){
     copyText(current.link,"Link copiado. Cole no WhatsApp.");});
   $("sendCopyCode").addEventListener("click",function(){
     if(!current){toast("Escolha pelo menos uma quadra.");return;}
-    copyText("PCQ1:"+current.code,"Código copiado.");});
+    copyText("PCQ2:"+current.code,"Código copiado.");});
   $("sendQrDownload").addEventListener("click",function(){
     var cv=$("qrCanvas");
     if(!cv){toast("O QR Code não foi gerado. Use o link ou desmarque algumas quadras.");return;}
     cv.toBlob(function(blob){
       if(!blob)return;
       var a=document.createElement("a");a.href=URL.createObjectURL(blob);
-      a.download="qr-quadras-pendentes.png";a.click();
+      a.download="qr-quadras.png";a.click();
       setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
       toast("Imagem do QR Code baixada.");},"image/png");});
   $("sendFile").addEventListener("click",function(){
     if(!current){toast("Escolha pelo menos uma quadra.");return;}
-    var text="Quadras pendentes — Pregação de Campo\n"+
+    var text="Quadras — Pregação de Campo\n"+
       "Abra o sistema, toque em Escanear QR Code e importe este arquivo, ou cole o código abaixo.\n\n"+
-      (current.link?current.link+"\n\n":"")+"PCQ1:"+current.code+"\n";
-    downloadBlob(text,"quadras-pendentes.txt","text/plain");
+      (current.link?current.link+"\n\n":"")+"PCQ2:"+current.code+"\n";
+    downloadBlob(text,"quadras.txt","text/plain");
     toast("Arquivo baixado.");});
+  renderList();
   update();
 }
 /* ---- receber: câmera, foto do QR, código/link colado ou arquivo ---- */
@@ -1777,7 +1953,7 @@ function stopScanner(){
 function openScanner(){
   stopScanner();
   openSheet(sheetHead("Escanear QR Code")+
-    '<p class="muted small">Aponte a câmera para o QR Code das quadras pendentes. '+
+    '<p class="muted small">Aponte a câmera para o QR Code das quadras. '+
     'Você confere a prévia antes de salvar — nada entra sem a sua confirmação.</p>'+
     '<video id="scanVideo" playsinline muted></video>'+
     '<p class="muted small" id="scanStatus" style="margin-top:10px"></p>'+
@@ -1788,7 +1964,7 @@ function openScanner(){
     '<label for="scanFile">Arquivo das quadras (.txt)</label>'+
     '<input type="file" id="scanFile" accept=".txt,.json,text/plain,application/json">'+
     '<label for="scanPaste">Colar link ou código recebido</label>'+
-    '<textarea id="scanPaste" placeholder="Cole aqui o link ou o código PCQ1:…"></textarea>'+
+    '<textarea id="scanPaste" placeholder="Cole aqui o link ou o código recebido"></textarea>'+
     '<button class="btn ghost block" id="scanPasteBtn" style="margin-top:12px">Ver quadras do link/código</button></div>',
     stopScanner);
   bindClose($("sheet"));
@@ -1901,11 +2077,11 @@ function handleTransferText(text){
     var code="";
     for(var j=1;j<=total;j++)code+=scanParts.parts[j];
     scanParts=null;
-    text="PCQ1:"+code;
+    text="PCQ2:"+code;
   }
   var data;
   try{data=parseTransferText(text);}
-  catch(e){toast("Esse QR/link/código não é de quadras pendentes deste sistema.");return;}
+  catch(e){toast("Esse QR/link/código não é de quadras deste sistema.");return;}
   stopScanner();
   openImportPreview(data);
 }
@@ -1914,7 +2090,7 @@ function normName(s){return String(s||"").toLowerCase()
 function duplicateOf(incoming){
   var c=centroid(incoming.polygon);
   return state.blocks.filter(function(b){
-    if(b.id===incoming.id)return true;
+    if(b.id===incoming.id||String(b.id).slice(-10)===incoming.id)return true;
     if(!b.polygon)return false;
     var bc=centroid(b.polygon);
     var d=Math.hypot(bc[0]-c[0],bc[1]-c[1]);
@@ -1922,41 +2098,82 @@ function duplicateOf(incoming){
       normName(b.bairro)===normName(incoming.bairro));
   })[0]||null;
 }
+function incomingChanges(existing,b){
+  /* o que mudaria se esta quadra recebida atualizar a que já existe */
+  var changes=[];
+  if(existing.status!==b.status)
+    changes.push(STATUS[existing.status]+" → "+STATUS[b.status]);
+  var sidesDiff=["A","B","C","D"].some(function(k){
+    return !!(existing.sides&&existing.sides[k])!==!!(b.sides&&b.sides[k]);});
+  if(sidesDiff&&existing.status===b.status)changes.push("lados atualizados");
+  if(b.doneDate&&(existing.doneDate||"")!==b.doneDate)
+    changes.push("feita em "+fmtDate(b.doneDate));
+  if(b.doneBy&&(existing.doneBy||"")!==b.doneBy)changes.push("quem fez: "+b.doneBy);
+  if(b.remindDays!=null&&existing.remindDays!==b.remindDays)
+    changes.push("lembrete de "+b.remindDays+" dias");
+  if(b.note&&(existing.note||"")!==b.note)changes.push("observação");
+  if(b.deadline&&(existing.deadline||"")!==b.deadline)
+    changes.push("prazo "+fmtDate(b.deadline));
+  if(normName(existing.name)!==normName(b.name)||
+     normName(existing.bairro)!==normName(b.bairro))changes.push("nome/bairro");
+  return changes;
+}
 function openImportPreview(data){
-  var items=data.blocks.map(function(b){return{block:b,dup:duplicateOf(b)};});
+  var items=data.blocks.map(function(b){
+    var dup=duplicateOf(b);
+    return{block:b,dup:dup,changes:dup?incomingChanges(dup,b):[]};
+  });
   var fresh=items.filter(function(it){return !it.dup;});
+  var updates=items.filter(function(it){return it.dup&&it.changes.length;});
+  var same=items.filter(function(it){return it.dup&&!it.changes.length;});
+  var actionable=fresh.length+updates.length;
   var cityDiff=data.city&&state.city&&normName(data.city.name)!==normName(state.city.name);
+  var btnLabel=!actionable?"Nada novo para importar":
+    (fresh.length&&updates.length?
+      "Importar "+fresh.length+" e atualizar "+updates.length+" quadra(s)":
+     updates.length?"Atualizar "+updates.length+" quadra(s)":
+      "Importar "+fresh.length+" quadra(s)");
   openSheet(sheetHead("Quadras recebidas")+
-    '<p class="muted small">'+data.blocks.length+" quadra(s) pendente(s)"+
+    '<p class="muted small">'+data.blocks.length+" quadra(s)"+
     (data.city?" de <strong>"+esc(data.city.name)+"</strong>":"")+
-    ". Confira e confirme para colocar no seu mapa. As que já existem aqui são ignoradas, sem duplicar.</p>"+
+    ". Confira e confirme: quadra nova entra no seu mapa e quadra que já existe aqui é "+
+    "<strong>atualizada</strong> (situação, data, lados), sem duplicar.</p>"+
+    (updates.length?'<p class="muted small" style="margin-top:8px"><strong>'+updates.length+
+      " quadra(s) já existe(m) aqui e vai(vão) ser atualizada(s)</strong> — veja o que muda em cada uma.</p>":"")+
+    (same.length?'<p class="muted small" style="margin-top:8px">'+same.length+
+      " quadra(s) já está(ão) igual(is) aqui e não muda(m).</p>":"")+
     (cityDiff?'<p class="muted small" style="margin-top:8px">Atenção: sua cidade atual é <strong>'+
       esc(state.city.name)+"</strong>. As quadras entram na posição delas mesmo assim.</p>":"")+
     '<div class="pick-list">'+items.map(function(it,i){
       var b=it.block;
+      var isUpdate=!!(it.dup&&it.changes.length);
+      var isSame=!!(it.dup&&!it.changes.length);
+      var detail=isUpdate?("Já existe aqui · "+it.changes.join(" · ")):
+        [b.bairro,b.groupName,b.doneDate?"feita em "+fmtDate(b.doneDate):"",
+         b.deadline?"prazo "+fmtDate(b.deadline):""].filter(Boolean).join(" · ")||"Sem bairro";
       return '<label class="checkline"><input type="checkbox" data-import-block="'+i+'" '+
-        (it.dup?"disabled":"checked")+'>'+
+        (isSame?"disabled":"checked")+'>'+
         '<i class="dot" style="background:'+COLORS[b.status]+';width:14px;height:14px"></i>'+
         '<span style="flex:1;min-width:0"><strong>'+esc(blockLabel(b))+"</strong>"+
-        '<br><span class="muted small">'+esc([b.bairro,b.groupName,b.deadline?"prazo "+fmtDate(b.deadline):""]
-          .filter(Boolean).join(" · ")||"Sem bairro")+"</span></span>"+
-        (it.dup?'<span class="badge info">Já existe</span>'
+        '<br><span class="muted small">'+esc(detail)+"</span></span>"+
+        (isUpdate?'<span class="badge info">Atualizar · '+STATUS[b.status]+"</span>":
+         isSame?'<span class="badge info">Já existe igual</span>'
                :'<span class="badge '+b.status+'">'+STATUS[b.status]+"</span>")+"</label>";
     }).join("")+"</div>"+
     (data.city&&!state.city?'<label class="checkline"><input type="checkbox" id="importCity" checked>'+
       "<span>Usar a cidade recebida ("+esc(data.city.name)+")</span></label>":"")+
     '<div class="sheet-foot"><button class="btn ghost" data-close>Cancelar</button>'+
-    '<button class="btn" id="importConfirm" '+(fresh.length?"":"disabled style=\"opacity:.5\"")+">"+
-    (fresh.length?"Importar "+fresh.length+" quadra(s)":"Nada novo para importar")+"</button></div>");
+    '<button class="btn" id="importConfirm" '+(actionable?"":"disabled style=\"opacity:.5\"")+">"+
+    btnLabel+"</button></div>");
   bindClose($("sheet"));
   $("importConfirm").addEventListener("click",function(){
     var chosen=items.filter(function(it,i){
       var cb=$("sheet").querySelector('[data-import-block="'+i+'"]');
-      return !it.dup&&cb&&cb.checked;});
-    if(!chosen.length){toast("Escolha pelo menos uma quadra nova.");return;}
+      return cb&&cb.checked&&(!it.dup||it.changes.length);});
+    if(!chosen.length){toast("Escolha pelo menos uma quadra.");return;}
     var useCity=$("importCity");
     if(data.city&&(!state.city||(useCity&&useCity.checked)))state.city=data.city;
-    var imported=[];
+    var touched=[],nNew=0,nUpd=0;
     chosen.forEach(function(it){
       var b=it.block,groupId="";
       if(b.groupName){
@@ -1964,25 +2181,46 @@ function openImportPreview(data){
         if(!g){g={id:uid(),name:b.groupName,leader:"",note:""};state.groups.push(g);}
         groupId=g.id;
       }
-      var nb={id:state.blocks.some(function(x){return x.id===b.id;})?uid():b.id,
-        code:b.code,name:b.name,bairro:b.bairro,status:b.status,groupId:groupId,
-        deadline:b.deadline,note:b.note,polygon:b.polygon,sides:b.sides,
-        doneDate:"",doneBy:"",remindDays:null,
-        history:[{date:todayStr(),text:"Recebida por QR Code/link · "+STATUS[b.status]}]};
-      state.blocks.push(nb);imported.push(nb);
+      if(it.dup){
+        /* atualiza a existente no lugar, preservando id e histórico */
+        var ex=it.dup;
+        ex.name=b.name;ex.code=b.code;ex.bairro=b.bairro;
+        ex.status=b.status;ex.sides=b.sides;ex.polygon=b.polygon;
+        if(groupId)ex.groupId=groupId;
+        if(b.deadline)ex.deadline=b.deadline;
+        if(b.note)ex.note=b.note;
+        if(b.doneDate)ex.doneDate=b.doneDate;
+        if(b.doneBy)ex.doneBy=b.doneBy;
+        if(b.remindDays!=null)ex.remindDays=b.remindDays;
+        if(!Array.isArray(ex.history))ex.history=[];
+        ex.history.push({date:todayStr(),
+          text:"Atualizada por QR Code/link · "+STATUS[b.status]+
+            (b.doneDate?" · feita em "+fmtDate(b.doneDate):"")});
+        touched.push(ex);nUpd++;
+      }else{
+        var nb={id:state.blocks.some(function(x){return x.id===b.id;})?uid():b.id,
+          code:b.code,name:b.name,bairro:b.bairro,status:b.status,groupId:groupId,
+          deadline:b.deadline,note:b.note,polygon:b.polygon,sides:b.sides,
+          doneDate:b.doneDate||"",doneBy:b.doneBy||"",
+          remindDays:b.remindDays==null?null:b.remindDays,
+          history:[{date:todayStr(),text:"Recebida por QR Code/link · "+STATUS[b.status]+
+            (b.doneDate?" · feita em "+fmtDate(b.doneDate):"")}]};
+        state.blocks.push(nb);touched.push(nb);nNew++;
+      }
     });
     save();closeSheet();renderAll();showView("mapa");drawBlocks();
-    if(map&&imported.length){
+    if(map&&touched.length){
       var bounds=[];
-      imported.forEach(function(b){b.polygon.forEach(function(p){bounds.push(p);});});
+      touched.forEach(function(b){b.polygon.forEach(function(p){bounds.push(p);});});
       try{map.fitBounds(L.latLngBounds(bounds).pad(0.25));}catch(e){}
       refreshMapSize();
     }
-    toast(imported.length+" quadra(s) importada(s) para o seu mapa.");
+    toast((nNew?nNew+" quadra(s) importada(s)":"")+
+      (nNew&&nUpd?" e ":"")+(nUpd?nUpd+" atualizada(s)":"")+" no seu mapa.");
   });
 }
 function checkIncomingLink(){
-  var m=String(location.hash||"").match(/quadras=([A-Za-z0-9_-]+)/);
+  var m=String(location.hash||"").match(/(?:^#|&)q=([A-Za-z0-9_-]+)/)||String(location.hash||"").match(/quadras=([A-Za-z0-9_-]+)/);
   if(!m)return false;
   try{history.replaceState(null,"",location.pathname+location.search);}catch(e){}
   try{openImportPreview(decodeTransfer(m[1]));}
