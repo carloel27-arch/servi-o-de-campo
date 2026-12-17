@@ -70,11 +70,11 @@ body[data-theme="noite"] .badge.info{color:var(--accent)}
 .list-item{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 16px;box-shadow:var(--shadow)}
 .list-item:active{transform:scale(.99)}
 /* layout shells */
-#app{min-height:100dvh}
+#app{min-height:100svh}
 body[data-layout="phone"] #app{max-width:560px;margin:0 auto;padding:16px 16px calc(var(--nav-h) + 28px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
-body[data-layout="desktop"] #app{display:grid;grid-template-columns:250px 1fr;min-height:100dvh}
+body[data-layout="desktop"] #app{display:grid;grid-template-columns:250px 1fr;min-height:100svh}
 #sidebar{display:none}
-body[data-layout="desktop"] #sidebar{display:flex;flex-direction:column;gap:6px;background:var(--surface);border-right:1px solid var(--line);padding:22px 16px;position:sticky;top:0;height:100dvh}
+body[data-layout="desktop"] #sidebar{display:flex;flex-direction:column;gap:6px;background:var(--surface);border-right:1px solid var(--line);padding:22px 16px;position:sticky;top:0;height:100svh}
 #sidebar .brand{font-weight:800;font-size:1.15rem;padding:4px 10px 16px}
 #sidebar nav{display:flex;flex-direction:column;gap:4px}
 #sidebar nav button{display:flex;align-items:center;gap:12px;padding:13px 14px;border-radius:14px;font-weight:600;color:var(--muted);text-align:left}
@@ -102,8 +102,15 @@ body[data-layout="desktop"] .stats{grid-template-columns:repeat(4,1fr)}
 body[data-layout="desktop"] .dash{grid-template-columns:1.2fr .8fr}
 /* mapa */
 #mapwrap{position:relative;border-radius:var(--radius);overflow:hidden;border:1px solid var(--line);box-shadow:var(--shadow);background:#dfe7ee}
-#map{height:52dvh;min-height:340px;width:100%;background:#dfe7ee;z-index:1}
-body[data-layout="desktop"] #map{height:calc(100dvh - 300px);min-height:480px}
+#map{height:52svh;min-height:340px;width:100%;background:#dfe7ee;z-index:1}
+#mapwrap{scroll-margin-top:10px}
+#drawBar{scroll-margin-bottom:calc(var(--nav-h) + 36px)}
+.map-hint{display:none}
+body[data-layout="phone"] .map-hint{display:block;margin-top:8px}
+.leaflet-control-zoom{margin-right:12px!important;margin-bottom:26px!important}
+body.sheet-open{overflow:hidden}
+.sheet{overscroll-behavior:contain}
+body[data-layout="desktop"] #map{height:calc(100svh - 300px);min-height:480px}
 .leaflet-container{background:#dfe7ee!important;font:inherit}
 .map-tools{position:absolute;top:12px;left:12px;right:12px;z-index:800;display:flex;justify-content:space-between;gap:10px;pointer-events:none}
 .map-tools>*{pointer-events:auto}
@@ -122,7 +129,7 @@ body[data-layout="desktop"] .map-grid{grid-template-columns:1fr 360px;align-item
 /* modal / drawer — sempre acima dos controles do mapa */
 .overlay{position:fixed;inset:0;background:rgba(5,10,20,.55);z-index:3000;display:none;align-items:flex-end;justify-content:center}
 .overlay.show{display:flex}
-.sheet{background:var(--bg);width:100%;max-width:560px;max-height:92dvh;overflow-y:auto;border-radius:24px 24px 0 0;padding:20px 18px calc(20px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));animation:up .22s ease}
+.sheet{background:var(--bg);width:100%;max-width:560px;max-height:92svh;overflow-y:auto;border-radius:24px 24px 0 0;padding:20px 18px calc(20px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));animation:up .22s ease}
 body[data-layout="desktop"] .overlay{align-items:center}
 body[data-layout="desktop"] .sheet{border-radius:24px;max-width:620px}
 @keyframes up{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}
@@ -237,13 +244,13 @@ body[data-theme="noite"][data-layout="phone"] #bottomnav{box-shadow:0 18px 44px 
 .leaflet-control-attribution{font-size:9px!important;background:color-mix(in srgb,var(--surface) 82%,transparent)!important;color:var(--muted)!important}
 .leaflet-control-attribution a{color:var(--muted)!important}
 .leaflet-bar{border:none!important;box-shadow:0 10px 28px rgba(5,18,34,.2)!important}
-.leaflet-bar a{width:42px!important;height:42px!important;line-height:42px!important;font-size:20px!important;background:var(--glass)!important;color:var(--ink)!important;border-color:var(--line)!important;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.leaflet-bar a{width:42px!important;height:42px!important;line-height:42px!important;font-size:20px!important;background:var(--surface)!important;color:var(--ink)!important;border-color:var(--line)!important}
 .leaflet-bar a:first-child{border-radius:14px 14px 0 0!important}
 .leaflet-bar a:last-child{border-radius:0 0 14px 14px!important}
 .map-tools{top:14px;left:14px;right:14px}
-.map-tools .seg,.map-tools #btnHere{background:var(--glass);backdrop-filter:blur(14px) saturate(1.15);-webkit-backdrop-filter:blur(14px) saturate(1.15);box-shadow:0 10px 28px rgba(5,18,34,.2)}
+.map-tools .seg,.map-tools #btnHere{background:var(--surface);box-shadow:0 10px 28px rgba(5,18,34,.2)}
 #btnHere{min-height:52px;padding:11px 17px;color:var(--accent)}
-.block-label{background:rgba(255,255,255,.9);border:1px solid rgba(18,38,63,.14);border-radius:10px;color:#12263f;box-shadow:0 1px 5px rgba(10,25,47,.22);padding:3px 8px}
+.block-label{background:rgba(255,255,255,.92);border:1px solid rgba(18,38,63,.14);border-radius:9px;color:#12263f;box-shadow:0 1px 5px rgba(10,25,47,.22);padding:2px 7px;font-size:.72rem;font-weight:750}
 .pt-num{width:34px;height:34px;background:#145da9;color:#fff;border:3.5px solid #fff;font-size:.95rem;font-weight:900}
 #drawBar{border:0;border-radius:26px;padding:20px;background-image:var(--accent-gradient);color:var(--accent-ink);box-shadow:var(--shadow-accent)}
 #drawBar .muted{color:var(--accent-ink);opacity:.88}
@@ -251,7 +258,7 @@ body[data-theme="noite"][data-layout="phone"] #bottomnav{box-shadow:0 18px 44px 
 #drawBar #drawDone{background:var(--accent-ink);color:var(--accent);border-color:var(--accent-ink)}
 body[data-theme="noite"] #drawBar .btn{background:rgba(28,21,3,.14)}
 body[data-theme="noite"] #drawBar #drawDone{background:#1c1503;color:var(--accent)}
-.overlay{background:rgba(4,12,22,.52);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.overlay{background:rgba(4,12,22,.55)}
 body[data-theme="noite"] .overlay{background:rgba(0,0,0,.72)}
 .sheet{background:var(--shell-gradient);border-top:1px solid color-mix(in srgb,var(--accent) 34%,var(--line));border-radius:30px 30px 0 0;box-shadow:0 -24px 70px rgba(4,12,22,.32);padding:22px 20px calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 .sheet-head h2{font-size:23px}
@@ -339,6 +346,7 @@ body[data-layout="desktop"] .redo-grid{grid-template-columns:1fr 1fr}
             </div>
             <div id="tileWarn"><span style="flex:1">As ruas não carregaram. Confira a internet.</span><button id="tileRetry">Tentar de novo</button></div>
           </div>
+          <p class="muted small map-hint">Um dedo rola a página. Dois dedos movem e aproximam o mapa.</p>
           <div id="drawBar">
             <h3 id="drawTitle">Desenhando quadra</h3>
             <p class="muted small" id="drawHint">Toque nos cantos da quadra, em ordem, ao redor da área.</p>
@@ -517,7 +525,8 @@ function showView(v){
     var on=bv===v||(bv==="mais"&&["grupos","revisitas","relatorio","ajustes","mais"].indexOf(v)>=0);
     b.classList.toggle("on",on);});
   window.scrollTo(0,0);
-  if(v==="mapa"){ensureMap();refreshMapSize();}
+  if(v==="mapa"){ensureMap();refreshMapSize();
+    if($("tileWarn").classList.contains("show"))retryTiles(true);}
   renderAll();
 }
 /* ============ tema e layout ============ */
@@ -570,8 +579,8 @@ function registerServiceWorker(){
 }
 /* ============ modal genérico ============ */
 var sheetOnClose=null;
-function openSheet(html,onClose){$("sheet").innerHTML=html;$("overlay").classList.add("show");sheetOnClose=onClose||null;$("sheet").scrollTop=0;}
-function closeSheet(){$("overlay").classList.remove("show");$("sheet").innerHTML="";if(sheetOnClose){var f=sheetOnClose;sheetOnClose=null;f();}refreshMapSize();}
+function openSheet(html,onClose){$("sheet").innerHTML=html;$("overlay").classList.add("show");document.body.classList.add("sheet-open");sheetOnClose=onClose||null;$("sheet").scrollTop=0;}
+function closeSheet(){$("overlay").classList.remove("show");document.body.classList.remove("sheet-open");$("sheet").innerHTML="";if(sheetOnClose){var f=sheetOnClose;sheetOnClose=null;f();}refreshMapSize();}
 function sheetHead(title){return '<div class="sheet-head"><h2>'+esc(title)+'</h2><button class="icon-btn" data-close aria-label="Fechar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>';}
 function bindClose(scope){(scope||document).querySelectorAll("[data-close]").forEach(function(b){b.addEventListener("click",closeSheet);});}
 function confirmBox(title,text,okLabel,onOk){
@@ -614,15 +623,41 @@ function updateCityLabels(){
   $("cityLabel").textContent=n;$("sideCity").textContent=n;
 }
 /* ============ mapa (instância única, nunca recria) ============ */
-var map=null,baseLayer=null,blocksLayer=null,drawLayer=null,hereMarker=null,baseKind="ruas";
-var tileErrors=0,tileLoaded=false;
+var map=null,baseLayer=null,pendingLayer=null,blocksLayer=null,drawLayer=null,hereMarker=null,baseKind="ruas";
+var tileErrors=0,tileLoaded=false,baseToken=0,mapCssBroken=false,mapResizeObs=null;
+function coarsePointer(){return !!(window.matchMedia&&matchMedia("(pointer:coarse)").matches);}
 function tileUrl(kind){return kind==="satelite"
   ?"https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
   :"https://tile.openstreetmap.org/{z}/{x}/{y}.png";}
-function makeBase(kind){
-  var layer=L.tileLayer(tileUrl(kind),{maxZoom:19,attribution:kind==="satelite"?"© Esri, Maxar, Earthstar Geographics":"© OpenStreetMap"});
-  layer.on("tileload",function(){tileLoaded=true;tileErrors=0;$("tileWarn").classList.remove("show");});
-  layer.on("tileerror",function(){tileErrors++;if(tileErrors>=4)$("tileWarn").classList.add("show");});
+function blankTile(kind){
+  /* tile que falhou vira fundo claro, nunca ícone quebrado nem preto */
+  var fill=kind==="satelite"?"%233a4148":"%23dfe7ee";
+  return "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='256' height='256'%3E%3Crect width='256' height='256' fill='"+fill+"'/%3E%3C/svg%3E";
+}
+function makeBase(kind,onReady,onFail){
+  var layer=L.tileLayer(tileUrl(kind),{maxZoom:19,maxNativeZoom:kind==="satelite"?17:19,errorTileUrl:blankTile(kind),
+    attribution:kind==="satelite"?"© Esri, Maxar, Earthstar Geographics":"© OpenStreetMap"});
+  var loaded=false,errors=0,settled=false;
+  layer.on("tileload",function(){
+    if(layer!==baseLayer&&layer!==pendingLayer)return;
+    loaded=true;tileLoaded=true;tileErrors=0;$("tileWarn").classList.remove("show");
+  });
+  layer.on("load",function(){
+    if(settled)return;settled=true;
+    if(loaded&&onReady)onReady();
+  });
+  layer.on("tileerror",function(){
+    errors++;
+    if(layer===baseLayer||layer===pendingLayer){
+      tileErrors=errors;
+      if(errors>=4&&!loaded){
+        $("tileWarn").querySelector("span").textContent=
+          "O mapa não carregou direito. Confira a internet e toque em Tentar de novo.";
+        $("tileWarn").classList.add("show");
+      }
+    }
+    if(!loaded&&errors>=6&&!settled){settled=true;if(onFail)onFail();}
+  });
   return layer;
 }
 function ensureMap(){
@@ -632,41 +667,115 @@ function ensureMap(){
     w.classList.add("show");return;
   }
   var c=state.city||PACAJA;
-  map=L.map("map",{zoomControl:true,attributionControl:true}).setView([c.lat,c.lng],c.zoom||14);
+  /* zoom embaixo, à direita: em cima ele ficava escondido atrás do Ruas/Satélite */
+  map=L.map("map",{zoomControl:false,attributionControl:true,scrollWheelZoom:false,minZoom:12,maxZoom:19,dragging:!coarsePointer()}).setView([c.lat,c.lng],c.zoom||14);
+  L.control.zoom({position:"bottomright"}).addTo(map);
   baseLayer=makeBase(baseKind).addTo(map);
   L.control.scale({imperial:false}).addTo(map);
   blocksLayer=L.layerGroup().addTo(map);
   drawLayer=L.layerGroup().addTo(map);
   map.on("click",function(e){if(drawing)addDrawPoint(e.latlng);});
+  map.on("zoomend",function(){drawBlocks();});
+  /* se o CSS do Leaflet não carregou, os pedaços do mapa ficam soltos/preto:
+     avisa claro em vez de deixar o fundo bugado */
+  try{
+    var pane=map.getPane("tilePane");
+    if(pane&&getComputedStyle(pane).position!=="absolute"){
+      mapCssBroken=true;
+      var w2=$("tileWarn");
+      w2.querySelector("span").textContent="O mapa não carregou direito. Toque em Tentar de novo.";
+      w2.classList.add("show");
+    }
+  }catch(e){}
+  /* qualquer mudança real de tamanho (girar, trocar de versão, barra do
+     navegador) recalcula o mapa sem perder posição nem zoom */
+  if(window.ResizeObserver&&!mapResizeObs){
+    var lastW=0,lastH=0,timer=null;
+    mapResizeObs=new ResizeObserver(function(entries){
+      var r=entries[0].contentRect;
+      if(!r.width||!r.height)return;
+      if(Math.abs(r.width-lastW)<1&&Math.abs(r.height-lastH)<1)return;
+      lastW=r.width;lastH=r.height;
+      clearTimeout(timer);
+      timer=setTimeout(function(){
+        if(map&&$("map").clientWidth>0)map.invalidateSize({pan:false});
+      },90);
+    });
+    mapResizeObs.observe($("mapwrap"));
+  }
   drawBlocks();
   refreshMapSize();
 }
 function refreshMapSize(){
   if(!map)return;
-  [60,320].forEach(function(ms){setTimeout(function(){if(map)map.invalidateSize({pan:false});},ms);});
+  function fix(){if(map&&$("map").clientWidth>0)map.invalidateSize({pan:false});}
+  if(window.requestAnimationFrame)requestAnimationFrame(fix);
+  [60,320].forEach(function(ms){setTimeout(fix,ms);});
 }
 function setBase(kind){
+  document.querySelectorAll("#baseSeg button").forEach(function(b){
+    b.classList.toggle("on",b.getAttribute("data-base")===kind);});
+  if(kind===baseKind&&baseLayer&&!pendingLayer)return;
+  var prevKind=baseKind;
   baseKind=kind;
-  document.querySelectorAll("#baseSeg button").forEach(function(b){b.classList.toggle("on",b.getAttribute("data-base")===kind);});
   if(!map)return;
+  /* a camada nova entra por cima e a antiga só sai quando a nova carregou:
+     trocar Ruas/Satélite nunca deixa o mapa vazio/preto no meio do caminho */
+  var token=++baseToken;
   tileErrors=0;$("tileWarn").classList.remove("show");
-  if(baseLayer)map.removeLayer(baseLayer);
-  baseLayer=makeBase(kind).addTo(map);
-  if(blocksLayer)blocksLayer.bringToFront&&blocksLayer.eachLayer(function(l){if(l.bringToFront)l.bringToFront();});
+  var old=baseLayer;
+  var layer=makeBase(kind,function(){
+    if(token!==baseToken)return;
+    if(old&&old!==layer&&map.hasLayer(old))map.removeLayer(old);
+    if(pendingLayer===layer)pendingLayer=null;
+    baseLayer=layer;
+  },function(){
+    if(token!==baseToken)return;
+    if(map.hasLayer(layer))map.removeLayer(layer);
+    if(pendingLayer===layer)pendingLayer=null;
+    baseKind=prevKind;baseLayer=old;
+    document.querySelectorAll("#baseSeg button").forEach(function(b){
+      b.classList.toggle("on",b.getAttribute("data-base")===prevKind);});
+    $("tileWarn").querySelector("span").textContent=
+      "Não consegui carregar "+(kind==="satelite"?"o satélite":"as ruas")+". Mantive o mapa anterior — confira a internet e tente de novo.";
+    $("tileWarn").classList.add("show");
+  });
+  pendingLayer=layer;
+  layer.addTo(map);
+  /* se algum tile travar sem erro nem carga, não fica camada dupla para sempre */
+  setTimeout(function(){
+    if(token!==baseToken||pendingLayer!==layer)return;
+    if(old&&old!==layer&&map.hasLayer(old))map.removeLayer(old);
+    pendingLayer=null;baseLayer=layer;
+  },15000);
   refreshMapSize();
 }
-function retryTiles(){if(typeof L==="undefined"){location.reload();return;}
+function retryTiles(silent){
+  /* tentativa automática nunca recarrega a página; recarregar é só no toque */
+  if(typeof L==="undefined"||mapCssBroken){if(!silent)location.reload();return;}
   if(!map){ensureMap();return;}
   tileErrors=0;$("tileWarn").classList.remove("show");
-  if(baseLayer&&baseLayer.redraw)baseLayer.redraw();refreshMapSize();toast("Tentando carregar o mapa de novo…");}
+  if(baseLayer&&baseLayer.redraw)baseLayer.redraw();
+  if(pendingLayer&&pendingLayer.redraw)pendingLayer.redraw();
+  refreshMapSize();
+  if(!silent)toast("Tentando carregar o mapa de novo…");
+}
 function centroid(poly){var la=0,ln=0;poly.forEach(function(p){la+=p[0];ln+=p[1];});return[la/poly.length,ln/poly.length];}
 function drawBlocks(){
   if(!map||!blocksLayer)return;
   blocksLayer.clearLayers();
+  var showLabels=map.getZoom()>=15,placed=[];
   visibleBlocks().forEach(function(b){
     if(!b.polygon||b.polygon.length<3)return;
     var poly=L.polygon(b.polygon,{color:COLORS[b.status],weight:3,fillColor:COLORS[b.status],fillOpacity:.42}).addTo(blocksLayer);
-    poly.bindTooltip(esc(b.code?b.code+" · ":"")+esc(b.name),{permanent:true,direction:"center",className:"block-label",opacity:1});
+    if(showLabels){
+      var pt=map.latLngToContainerPoint(centroid(b.polygon)),offY=0,tries=0;
+      while(tries<4&&placed.some(function(q){
+        return Math.abs(q.x-pt.x)<110&&Math.abs(q.y-(pt.y+offY))<26;})){offY+=28;tries++;}
+      placed.push({x:pt.x,y:pt.y+offY});
+      poly.bindTooltip(esc(b.code?b.code+" · ":"")+esc(b.name),
+        {permanent:true,direction:"center",className:"block-label",opacity:1,offset:[0,offY]});
+    }
     poly.on("click",function(e){if(drawing)return;L.DomEvent.stopPropagation(e);openBlockDetail(b.id);});
   });
 }
@@ -707,10 +816,12 @@ var drawing=false,drawPts=[],redrawId=null;
 function startDraw(forId){
   ensureMap();if(!map){toast("O mapa ainda está carregando. Tente de novo.");return;}
   drawing=true;drawPts=[];redrawId=forId||null;
+  if(map.doubleClickZoom)map.doubleClickZoom.disable();
+  if(map.dragging)map.dragging.enable();
   $("drawBar").classList.add("show");$("btnDraw").style.display="none";
   $("drawTitle").textContent=redrawId?"Redesenhando a quadra":"Desenhando quadra";
   updateDrawHint();renderDraw();
-  $("mapwrap").scrollIntoView({behavior:"smooth",block:"center"});
+  requestAnimationFrame(function(){$("mapwrap").scrollIntoView({behavior:"smooth",block:"start"});});
   refreshMapSize();
 }
 function updateDrawHint(){
@@ -731,6 +842,8 @@ function renderDraw(){
     L.marker(p,{interactive:false,icon:L.divIcon({className:"",html:'<div class="pt-num">'+(i+1)+"</div>",iconSize:[28,28],iconAnchor:[14,14]})}).addTo(drawLayer);});
 }
 function stopDraw(){drawing=false;drawPts=[];redrawId=null;
+  if(map&&map.doubleClickZoom)map.doubleClickZoom.enable();
+  if(map&&map.dragging&&coarsePointer())map.dragging.disable();
   $("drawBar").classList.remove("show");$("btnDraw").style.display="";
   if(drawLayer)drawLayer.clearLayers();refreshMapSize();}
 function overlapWith(poly,ignoreId){
@@ -1769,22 +1882,17 @@ function parseTransferText(text){
   for(var i=0;i<all.length;i++){try{return decodeTransfer(all[i]);}catch(e){}}
   throw new Error("formato");
 }
-function detectedBase(){
-  /* no endereço publicado (GitHub Pages), o link já nasce pronto,
-     sem precisar colar o endereço na mão */
-  try{
-    if(location.hostname==="carloel27-arch.github.io"){
-      var path=location.pathname.replace(/index\.html?$/,"");
-      if(path.slice(-1)!=="/")path+="/";
-      return "https://carloel27-arch.github.io"+path;
-    }
-  }catch(e){}
-  return "";
-}
+/* endereço publicado do sistema: já vem pronto em qualquer aparelho,
+   mesmo abrindo o HTML fora do GitHub — ninguém precisa colar nada.
+   Só muda se for trocado em Ajustes > Avançado. */
+var PUBLISHED_BASE="https://carloel27-arch.github.io/servi-o-de-campo/";
 function transferBase(){
   var base=String(state.shareBaseUrl||"").trim().split("#")[0];
-  if(/^https?:\/\/[^\s]+$/.test(base))return base;
-  return detectedBase();
+  if(/^https?:\/\/[^\s]+$/.test(base)){
+    if(base.slice(-1)!=="/"&&!/\.html?$/.test(base))base+="/";
+    return base;
+  }
+  return PUBLISHED_BASE;
 }
 function transferLink(code){var base=transferBase();return base?base+"#q="+code:"";}
 function drawnBlocks(){return state.blocks.filter(function(b){
@@ -1816,10 +1924,6 @@ function openSendPending(){
     '<button class="btn ghost sm" id="sendAll">Marcar todas</button>'+
     '<button class="btn ghost sm" id="sendNone">Desmarcar</button></div>'+
     '<div class="pick-list" id="sendList"></div>'+
-    '<label for="sendBase">Endereço do sistema (link publicado)</label>'+
-    '<input id="sendBase" type="url" inputmode="url" placeholder="https://seu-link-do-sistema" value="'+esc(transferBase())+'">'+
-    '<p class="muted small" style="margin-top:6px">No endereço publicado ele já vem preenchido. '+
-    'É ele que vira o link curto e o QR Code que abre direto no outro celular.</p>'+
     '<div class="qr-box" id="qrBox"></div>'+
     '<p class="muted small" id="sendCount" style="margin-top:10px;text-align:center"></p>'+
     '<a class="btn whats block" id="sendWhats" target="_blank" rel="noopener" style="margin-top:12px">Enviar link no WhatsApp</a>'+
@@ -1859,7 +1963,7 @@ function openSendPending(){
     $("sendCount").textContent=list.length+" quadra(s) selecionada(s)"+
       (feitas?" ("+feitas+" feita(s))":"")+(link
       ?" · link curto com "+link.length+" caracteres, abre direto no outro celular."
-      :" · sem o endereço acima, o QR Code só é lido pelo botão Escanear dentro do sistema.");
+      :" · o QR Code é lido pelo botão Escanear dentro do sistema.");
     var waText="*Quadras — Pregação de Campo*\n"+
       (link?("Abra o link no celular para ver, importar e atualizar "+list.length+
              " quadra(s) (feitas, metade e faltando):\n"+link)
@@ -1916,11 +2020,9 @@ function openSendPending(){
     visible().forEach(function(b){selected[b.id]=true;});renderList();update();});
   $("sendNone").addEventListener("click",function(){
     visible().forEach(function(b){selected[b.id]=false;});renderList();update();});
-  $("sendBase").addEventListener("input",function(){
-    state.shareBaseUrl=$("sendBase").value.trim();save();update();});
   $("sendCopyLink").addEventListener("click",function(){
     if(!current){toast("Escolha pelo menos uma quadra.");return;}
-    if(!current.link){toast("Cole o endereço do sistema acima para gerar o link.");$("sendBase").focus();return;}
+    if(!current.link){toast("Não consegui gerar o link. Use o código ou o arquivo abaixo.");return;}
     copyText(current.link,"Link copiado. Cole no WhatsApp.");});
   $("sendCopyCode").addEventListener("click",function(){
     if(!current){toast("Escolha pelo menos uma quadra.");return;}
@@ -2313,6 +2415,11 @@ function renderAjustes(){
   '<div class="card"><h2>Arquivo do sistema</h2>'+
     '<p class="muted small">Para publicar no GitHub Pages, suba juntos: index.html, manifest.webmanifest, icon-192.png, icon-512.png e sw.js. O HTML também abre sozinho, sem esses arquivos.</p>'+
     '<button class="btn ghost sm" id="btnDownloadHtml" style="margin-top:12px">Baixar index.html</button></div>'+
+  '<div class="card"><h2>Avançado</h2>'+
+    '<p class="muted small">O link curto e o QR Code de enviar quadras já usam o endereço publicado do sistema, sem precisar colar nada. Só mexa aqui se o endereço mudar um dia.</p>'+
+    '<label for="shareBaseInput">Endereço do sistema (link publicado)</label>'+
+    '<input id="shareBaseInput" type="url" inputmode="url" value="'+esc(transferBase())+'">'+
+    '<button class="btn ghost sm" id="btnShareBaseReset" style="margin-top:12px">Voltar ao endereço padrão</button></div>'+
   '<div class="card" style="border-color:#e23b3b"><h2>Apagar tudo</h2>'+
     '<p class="muted small">Apaga cidade, quadras, grupos, saídas e revisitas deste aparelho. Faça backup antes.</p>'+
     '<button class="btn danger sm" id="btnErase" style="margin-top:12px">Apagar tudo e começar vazio</button></div></div>';
@@ -2345,6 +2452,11 @@ function renderAjustes(){
   $("btnDownloadHtml").addEventListener("click",function(){
     downloadBlob(cleanHtmlFile(),"index.html","text/html");
     toast("index.html baixado.");});
+  $("shareBaseInput").addEventListener("input",function(){
+    state.shareBaseUrl=$("shareBaseInput").value.trim();save();});
+  $("btnShareBaseReset").addEventListener("click",function(){
+    state.shareBaseUrl="";save();renderAjustes();
+    toast("Endereço padrão restaurado.");});
   $("btnErase").addEventListener("click",function(){
     confirmBox("Apagar tudo?","Todos os dados deste aparelho serão apagados e o sistema começa vazio. Isso não tem volta sem backup.","Apagar tudo",function(){
       var keepLayout=state.layoutMode,keepTheme=state.theme;
@@ -2411,12 +2523,19 @@ function init(){
   $("layoutSeg").querySelectorAll("[data-layout-mode]").forEach(function(b){
     b.addEventListener("click",function(){setLayoutMode(b.getAttribute("data-layout-mode"));});});
   window.addEventListener("resize",function(){if(state.layoutMode==="auto")applyLayout();else refreshMapSize();});
+  window.addEventListener("orientationchange",function(){setTimeout(refreshMapSize,300);});
+  document.addEventListener("visibilitychange",function(){
+    if(!document.hidden&&currentView==="mapa"){refreshMapSize();
+      if($("tileWarn").classList.contains("show"))retryTiles(true);}});
+  window.addEventListener("pageshow",function(){if(currentView==="mapa")refreshMapSize();});
+  window.addEventListener("online",function(){
+    if(currentView==="mapa"&&$("tileWarn").classList.contains("show"))retryTiles(true);});
   $("overlay").addEventListener("click",function(e){if(e.target===$("overlay"))closeSheet();});
   document.addEventListener("keydown",function(e){if(e.key==="Escape")closeSheet();});
   $("baseSeg").querySelectorAll("[data-base]").forEach(function(b){
     b.addEventListener("click",function(){setBase(b.getAttribute("data-base"));});});
   $("btnHere").addEventListener("click",locateMe);
-  $("tileRetry").addEventListener("click",retryTiles);
+  $("tileRetry").addEventListener("click",function(){retryTiles(false);});
   $("mapSearch").addEventListener("input",function(){renderMapSide();drawBlocks();});
   $("btnDraw").addEventListener("click",function(){startDraw(null);});
   $("btnShareMap").addEventListener("click",openShareMap);
