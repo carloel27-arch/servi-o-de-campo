@@ -102,7 +102,13 @@ body[data-layout="desktop"] .stats{grid-template-columns:repeat(4,1fr)}
 body[data-layout="desktop"] .dash{grid-template-columns:1.2fr .8fr}
 /* mapa */
 #mapwrap{position:relative;border-radius:var(--radius);overflow:hidden;border:1px solid var(--line);box-shadow:var(--shadow);background:#dfe7ee}
-#map{height:52svh;min-height:340px;width:100%;background:#dfe7ee;z-index:1}
+#map,#gmap{height:52svh;min-height:340px;width:100%;background:#dfe7ee;z-index:1}
+#gmap{display:none}
+#gmap.on{display:block}
+#map.off{display:none}
+.gmap-label{position:absolute;transform:translate(-50%,-50%);pointer-events:none;z-index:5}
+.gmap-pt{position:absolute;transform:translate(-50%,-50%);pointer-events:none;z-index:6}
+#mapProvider{margin-top:8px;font-weight:650}
 #mapwrap{scroll-margin-top:10px}
 #drawBar{scroll-margin-bottom:calc(var(--nav-h) + 36px)}
 .map-hint{display:none}
@@ -110,14 +116,15 @@ body[data-layout="phone"] .map-hint{display:block;margin-top:8px}
 .leaflet-control-zoom{margin-right:12px!important;margin-bottom:26px!important}
 body.sheet-open{overflow:hidden}
 .sheet{overscroll-behavior:contain}
-body[data-layout="desktop"] #map{height:calc(100svh - 300px);min-height:480px}
+body[data-layout="desktop"] #map,body[data-layout="desktop"] #gmap{height:calc(100svh - 300px);min-height:480px}
 .leaflet-container{background:#dfe7ee!important;font:inherit}
 .map-tools{position:absolute;top:12px;left:12px;right:12px;z-index:800;display:flex;justify-content:space-between;gap:10px;pointer-events:none}
 .map-tools>*{pointer-events:auto}
 .map-tools .seg{background:var(--surface);box-shadow:var(--shadow)}
 #btnHere{background:var(--surface);color:var(--accent);border:1px solid var(--line);border-radius:999px;padding:10px 16px;font-weight:700;box-shadow:var(--shadow);display:inline-flex;gap:8px;align-items:center;min-height:44px}
 #tileWarn{position:absolute;left:12px;right:12px;bottom:44px;z-index:850;display:none;background:#7a1f24;color:#fff;border-radius:14px;padding:12px 14px;align-items:center;gap:10px;font-weight:600;box-shadow:var(--shadow)}
-#tileWarn.show{display:flex}
+#tileWarn.show{display:flex;flex-wrap:wrap}
+#tileWarn span{min-width:min(220px,100%)}
 #tileWarn button{background:#fff;color:#7a1f24;border-radius:10px;padding:8px 14px;font-weight:800;min-height:40px}
 #drawBar{display:none;margin-top:12px;background:var(--surface);border:1px solid var(--accent);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow)}
 #drawBar.show{display:block}
@@ -269,7 +276,7 @@ body[data-theme="noite"] .overlay{background:rgba(0,0,0,.72)}
 .install-steps.show{display:block}
 .install-steps ol{margin:8px 0 0;padding-left:22px;display:grid;gap:7px}
 @media (hover:hover){.btn:hover,.chip:hover,.list-item:hover{filter:brightness(1.025)}.card:hover,.list-item:hover{box-shadow:var(--shadow-lift)}}
-@media (max-width:430px){body[data-layout="phone"] #app{padding-inline:18px}.card{padding:20px}#themeBtn{min-width:86px;padding-inline:12px}.device-bar #layoutSeg button{font-size:.8rem;letter-spacing:-.02em}.map-tools .seg button{padding-inline:12px}#btnHere{padding-inline:13px}}
+@media (max-width:430px){body[data-layout="phone"] #app{padding-inline:18px}.card{padding:20px}#themeBtn{min-width:86px;padding-inline:12px}.device-bar #layoutSeg button{font-size:.8rem;letter-spacing:-.02em}.map-tools{gap:8px}.map-tools .seg button{padding-inline:9px;font-size:.82rem}#btnHere{padding-inline:11px;font-size:.9rem}}
 @media (max-width:899px){body[data-layout="desktop"] #app{grid-template-columns:82px 1fr}body[data-layout="desktop"] main{padding:22px 18px 48px}#sidebar{padding:20px 10px}#sidebar .brand,#sidebar .side-sub,#sidebar nav button span,#sideCity{display:none}#sidebar .side-draw{padding-inline:4px}#sidebar .side-draw span{display:none}#sidebar nav button{justify-content:center;padding-inline:4px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
 .btn svg{width:22px;height:22px;flex:none}
@@ -334,10 +341,12 @@ body[data-layout="desktop"] .redo-grid{grid-template-columns:1fr 1fr}
         <div>
           <div id="mapwrap">
             <div id="map" aria-label="Mapa da cidade"></div>
+            <div id="gmap" aria-label="Mapa da cidade no Google Maps"></div>
             <div class="map-tools">
               <div class="seg" id="baseSeg">
                 <button data-base="ruas" class="on">Ruas</button>
                 <button data-base="satelite">Satélite</button>
+                <button data-base="hibrido" id="baseHybrid" style="display:none">Híbrido</button>
               </div>
               <button id="btnHere">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="8"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
@@ -347,6 +356,7 @@ body[data-layout="desktop"] .redo-grid{grid-template-columns:1fr 1fr}
             <div id="tileWarn"><span style="flex:1">As ruas não carregaram. Confira a internet.</span><button id="tileRetry">Tentar de novo</button></div>
           </div>
           <p class="muted small map-hint">Um dedo rola a página. Dois dedos movem e aproximam o mapa.</p>
+          <p class="muted small" id="mapProvider">Mapa reserva (OpenStreetMap/Esri). Para usar o Google Maps, cole sua chave em Ajustes.</p>
           <div id="drawBar">
             <h3 id="drawTitle">Desenhando quadra</h3>
             <p class="muted small" id="drawHint">Toque nos cantos da quadra, em ordem, ao redor da área.</p>
@@ -602,7 +612,7 @@ function citySetup(){
   $("cityPacaja").addEventListener("click",function(){setCity(PACAJA);});
   $("citySearch").addEventListener("click",function(){searchCity($("cityName").value.trim(),$("cityResults"));});
 }
-function setCity(c){state.city=c;save();closeSheet();updateCityLabels();if(map)map.setView([c.lat,c.lng],c.zoom||14);toast("Cidade definida: "+c.name);showView("mapa");}
+function setCity(c){state.city=c;save();closeSheet();updateCityLabels();mapSetView(c.lat,c.lng,c.zoom||14);toast("Cidade definida: "+c.name);showView("mapa");}
 function searchCity(q,box){
   if(!q){toast("Escreva o nome da cidade.");return;}
   box.innerHTML='<p class="muted small">Buscando…</p>';
@@ -625,22 +635,199 @@ function updateCityLabels(){
 /* ============ mapa (instância única, nunca recria) ============ */
 var map=null,baseLayer=null,pendingLayer=null,blocksLayer=null,drawLayer=null,hereMarker=null,baseKind="ruas";
 var tileErrors=0,tileLoaded=false,baseToken=0,mapCssBroken=false,mapResizeObs=null;
+/* Google Maps (Maps JavaScript API oficial) com reserva OpenStreetMap/Esri.
+   A chave fica só neste navegador, fora dos dados/backup e fora do código. */
+var gmap=null,gEngine="leaflet",gPolys=[],gLabels=[],gDrawOverlays=[],gHere=null,hereLatLng=null;
+var gLoading=false,gLoadedKey="",gFailed=false,gFailKind="",gLastView=null,HtmlOverlay=null;
+var GMAPS_KEY_STORE=KEY+"-google-maps-key";
+function googleKey(){try{return (localStorage.getItem(GMAPS_KEY_STORE)||"").trim();}catch(e){return "";}}
+function storeGoogleKey(k){try{if(k)localStorage.setItem(GMAPS_KEY_STORE,k);else localStorage.removeItem(GMAPS_KEY_STORE);}catch(e){}}
+function googleType(kind){return kind==="satelite"?"satellite":kind==="hibrido"?"hybrid":"roadmap";}
+function mapReady(){return gEngine==="google"?!!gmap:!!map;}
+function currentMapView(){
+  if(gEngine==="google"&&gmap&&gmap.getCenter()){var c=gmap.getCenter();return{lat:c.lat(),lng:c.lng(),zoom:gmap.getZoom()||14};}
+  if(map){var c2=map.getCenter();return{lat:c2.lat,lng:c2.lng,zoom:map.getZoom()};}
+  if(gLastView)return gLastView;
+  var city=state.city||PACAJA;return{lat:city.lat,lng:city.lng,zoom:city.zoom||14};
+}
+function currentZoom(){return currentMapView().zoom||14;}
+function mapSetView(lat,lng,zoom){
+  gLastView={lat:lat,lng:lng,zoom:zoom||14};
+  if(gEngine==="google"&&gmap){gmap.setCenter({lat:lat,lng:lng});gmap.setZoom(gLastView.zoom);}
+  else if(map){map.setView([lat,lng],gLastView.zoom);}
+}
+function mapFitPoints(points){
+  if(!points||!points.length)return;
+  if(gEngine==="google"&&gmap&&window.google&&google.maps){
+    var b=new google.maps.LatLngBounds();
+    points.forEach(function(p){b.extend({lat:p[0],lng:p[1]});});
+    gmap.fitBounds(b,64);
+  }else if(map&&typeof L!=="undefined"){
+    map.fitBounds(L.latLngBounds(points).pad(0.3));
+  }
+  refreshMapSize();
+}
+function updateMapProvider(){
+  var el=$("mapProvider"),hybrid=$("baseHybrid");
+  if(hybrid)hybrid.style.display=gEngine==="google"?"":"none";
+  var msg;
+  if(gEngine==="google")msg="Mapa: Google Maps.";
+  else if(gLoading)msg="Carregando o Google Maps… o mapa reserva já está aberto.";
+  else if(googleKey()&&gFailed)msg="Mapa reserva (OpenStreetMap/Esri): o Google Maps não carregou neste aparelho.";
+  else if(googleKey())msg="Mapa reserva aberto; o Google Maps carrega ao abrir o Mapa.";
+  else msg="Mapa reserva (OpenStreetMap/Esri). Para usar o Google Maps, cole sua chave em Ajustes.";
+  if(el)el.textContent=msg;
+  var st=$("googleStatus");
+  if(st)st.textContent=gEngine==="google"?"Google Maps ativo neste aparelho."
+    :googleKey()&&gFailed?"Chave salva, mas o Google Maps não carregou: o sistema está no mapa reserva. Confira a chave/restrição e a internet, depois toque em Tentar Google de novo no Mapa."
+    :googleKey()?"Chave salva neste aparelho. Abra o Mapa para usar o Google Maps."
+    :"Nenhuma chave salva: o sistema usa o mapa reserva (OpenStreetMap/Esri).";
+}
+function showMapWarn(text,btnLabel){
+  var w=$("tileWarn");if(!w)return;
+  w.querySelector("span").textContent=text;
+  var b=$("tileRetry");if(b)b.textContent=btnLabel||"Tentar de novo";
+  w.classList.add("show");
+}
+function hideMapWarn(){var w=$("tileWarn");if(w)w.classList.remove("show");}
+function defineHtmlOverlay(){
+  if(HtmlOverlay||!window.google||!google.maps)return;
+  HtmlOverlay=function(lat,lng,html,cls,offY){
+    this.lat=lat;this.lng=lng;this.html=html;this.cls=cls;this.offY=offY||0;this.div=null;
+  };
+  HtmlOverlay.prototype=new google.maps.OverlayView();
+  HtmlOverlay.prototype.onAdd=function(){
+    var div=document.createElement("div");
+    div.className=this.cls;div.innerHTML=this.html;
+    this.div=div;this.getPanes().floatPane.appendChild(div);
+  };
+  HtmlOverlay.prototype.draw=function(){
+    var proj=this.getProjection();if(!proj||!this.div)return;
+    var p=proj.fromLatLngToDivPixel(new google.maps.LatLng(this.lat,this.lng));
+    if(!p)return;
+    this.div.style.left=p.x+"px";this.div.style.top=(p.y+this.offY)+"px";
+  };
+  HtmlOverlay.prototype.onRemove=function(){
+    if(this.div&&this.div.parentNode)this.div.parentNode.removeChild(this.div);
+    this.div=null;
+  };
+}
+function clearGoogleOverlays(list){list.forEach(function(o){try{o.setMap(null);}catch(e){}});list.length=0;}
+function activateGoogle(view){
+  var v=view||currentMapView();
+  gEngine="google";gFailed=false;gFailKind="";
+  $("map").classList.add("off");$("gmap").classList.add("on");
+  hideMapWarn();updateMapProvider();
+  if(gmap){
+    gmap.setMapTypeId(googleType(baseKind));
+    refreshMapSize();
+    gmap.setCenter({lat:v.lat,lng:v.lng});gmap.setZoom(v.zoom||14);
+    gLastView={lat:v.lat,lng:v.lng,zoom:v.zoom||14};
+  }
+  drawBlocks();renderDraw();renderHere();
+}
+function fallbackToLeaflet(message){
+  var v=currentMapView();
+  gEngine="leaflet";
+  $("gmap").classList.remove("on");$("map").classList.remove("off");
+  var wasHybrid=baseKind==="hibrido";
+  if(wasHybrid)baseKind="ruas";
+  ensureLeafletMap();
+  if(map)map.setView([v.lat,v.lng],v.zoom||14);
+  if(wasHybrid)setBase("satelite");
+  gLastView=v;
+  updateMapProvider();drawBlocks();renderDraw();renderHere();refreshMapSize();
+  if(message)showMapWarn(message,googleKey()?"Tentar Google de novo":"Tentar de novo");
+}
+function createGoogleMap(){
+  if(!window.google||!google.maps||!google.maps.Map){
+    gFailed=true;gFailKind="network";
+    fallbackToLeaflet("O Google Maps não carregou. Você está no mapa reserva — confira a internet e tente de novo.");
+    return;
+  }
+  defineHtmlOverlay();
+  var v=currentMapView();
+  if(!gmap){
+    gmap=new google.maps.Map($("gmap"),{
+      center:{lat:v.lat,lng:v.lng},zoom:v.zoom||14,minZoom:12,maxZoom:19,
+      mapTypeId:googleType(baseKind),disableDefaultUI:true,
+      zoomControl:true,
+      zoomControlOptions:{position:google.maps.ControlPosition.RIGHT_BOTTOM},
+      scaleControl:true,gestureHandling:"cooperative",clickableIcons:false,
+      keyboardShortcuts:true,rotateControl:false,fullscreenControl:false,
+      streetViewControl:false,mapTypeControl:false});
+    gmap.addListener("click",function(e){
+      if(drawing&&e.latLng)addDrawPoint({lat:e.latLng.lat(),lng:e.latLng.lng()});});
+    gmap.addListener("zoom_changed",function(){if(gEngine==="google")drawBlocks();});
+    gmap.addListener("idle",function(){
+      if(gEngine==="google"&&gmap.getCenter()){
+        var c=gmap.getCenter();
+        gLastView={lat:c.lat(),lng:c.lng(),zoom:gmap.getZoom()||14};}
+    });
+  }
+  activateGoogle(v);
+  if(currentView==="ajustes")renderAjustes();
+}
+function installGoogleAuthFailure(){
+  window.gm_authFailure=function(){
+    if(!googleKey())return;
+    gLoading=false;gFailed=true;gFailKind="auth";
+    fallbackToLeaflet("A chave do Google Maps não foi aceita (chave ou restrição de domínio). Você está no mapa reserva — confira a chave em Ajustes.");
+    if(currentView==="ajustes")renderAjustes();
+  };
+}
+function loadGoogleMap(){
+  installGoogleAuthFailure();
+  var key=googleKey();
+  if(!key){updateMapProvider();return;}
+  if(gmap&&gLoadedKey===key){activateGoogle();return;}
+  if(gLoading)return;
+  if(window.google&&google.maps&&gLoadedKey&&gLoadedKey!==key){
+    showMapWarn("A chave do Google Maps foi trocada. Recarregue a página para usar a chave nova; enquanto isso, o mapa reserva está aberto.","Recarregar");
+    return;
+  }
+  if(window.google&&google.maps&&gLoadedKey===key){createGoogleMap();return;}
+  gLoading=true;gFailed=false;updateMapProvider();
+  var settled=false;
+  window.__pregacaoGoogleReady=function(){
+    settled=true;gLoading=false;gLoadedKey=key;
+    if(gFailed&&gFailKind==="auth")return;
+    createGoogleMap();};
+  var s=document.createElement("script");
+  s.src="https://maps.googleapis.com/maps/api/js?key="+encodeURIComponent(key)+
+    "&v=weekly&language=pt-BR&region=BR&callback=__pregacaoGoogleReady";
+  s.async=true;
+  s.onerror=function(){
+    if(settled)return;settled=true;gLoading=false;gFailed=true;gFailKind="network";
+    fallbackToLeaflet("O Google Maps não carregou. Você está no mapa reserva — confira a internet e tente de novo.");
+    if(currentView==="ajustes")renderAjustes();
+  };
+  document.head.appendChild(s);
+  setTimeout(function(){
+    if(!settled&&gLoading){
+      gLoading=false;gFailed=true;gFailKind="network";
+      fallbackToLeaflet("O Google Maps demorou para carregar. Você está no mapa reserva — tente de novo quando a internet voltar.");
+      if(currentView==="ajustes")renderAjustes();
+    }
+  },20000);
+}
 function coarsePointer(){return !!(window.matchMedia&&matchMedia("(pointer:coarse)").matches);}
-function tileUrl(kind){return kind==="satelite"
+function tileUrl(kind){return kind!=="ruas"
   ?"https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
   :"https://tile.openstreetmap.org/{z}/{x}/{y}.png";}
 function blankTile(kind){
   /* tile que falhou vira fundo claro, nunca ícone quebrado nem preto */
-  var fill=kind==="satelite"?"%233a4148":"%23dfe7ee";
+  var fill=kind!=="ruas"?"%233a4148":"%23dfe7ee";
   return "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='256' height='256'%3E%3Crect width='256' height='256' fill='"+fill+"'/%3E%3C/svg%3E";
 }
 function makeBase(kind,onReady,onFail){
-  var layer=L.tileLayer(tileUrl(kind),{maxZoom:19,maxNativeZoom:kind==="satelite"?17:19,errorTileUrl:blankTile(kind),
-    attribution:kind==="satelite"?"© Esri, Maxar, Earthstar Geographics":"© OpenStreetMap"});
+  var layer=L.tileLayer(tileUrl(kind),{maxZoom:19,maxNativeZoom:kind!=="ruas"?17:19,errorTileUrl:blankTile(kind),
+    attribution:kind!=="ruas"?"© Esri, Maxar, Earthstar Geographics":"© OpenStreetMap"});
   var loaded=false,errors=0,settled=false;
   layer.on("tileload",function(){
     if(layer!==baseLayer&&layer!==pendingLayer)return;
-    loaded=true;tileLoaded=true;tileErrors=0;$("tileWarn").classList.remove("show");
+    loaded=true;tileLoaded=true;tileErrors=0;
+    if(gEngine==="leaflet")$("tileWarn").classList.remove("show");
   });
   layer.on("load",function(){
     if(settled)return;settled=true;
@@ -650,7 +837,7 @@ function makeBase(kind,onReady,onFail){
     errors++;
     if(layer===baseLayer||layer===pendingLayer){
       tileErrors=errors;
-      if(errors>=4&&!loaded){
+      if(errors>=4&&!loaded&&gEngine==="leaflet"){
         $("tileWarn").querySelector("span").textContent=
           "O mapa não carregou direito. Confira a internet e toque em Tentar de novo.";
         $("tileWarn").classList.add("show");
@@ -660,13 +847,10 @@ function makeBase(kind,onReady,onFail){
   });
   return layer;
 }
-function ensureMap(){
-  if(map)return;
-  if(typeof L==="undefined"){
-    var w=$("tileWarn");w.querySelector("span").textContent="O mapa não carregou. Confira a internet e tente de novo.";
-    w.classList.add("show");return;
-  }
-  var c=state.city||PACAJA;
+function ensureLeafletMap(){
+  if(map)return true;
+  if(typeof L==="undefined")return false;
+  var c=gLastView||state.city||PACAJA;
   /* zoom embaixo, à direita: em cima ele ficava escondido atrás do Ruas/Satélite */
   map=L.map("map",{zoomControl:false,attributionControl:true,scrollWheelZoom:false,minZoom:12,maxZoom:19,dragging:!coarsePointer()}).setView([c.lat,c.lng],c.zoom||14);
   L.control.zoom({position:"bottomright"}).addTo(map);
@@ -697,24 +881,45 @@ function ensureMap(){
       if(Math.abs(r.width-lastW)<1&&Math.abs(r.height-lastH)<1)return;
       lastW=r.width;lastH=r.height;
       clearTimeout(timer);
-      timer=setTimeout(function(){
-        if(map&&$("map").clientWidth>0)map.invalidateSize({pan:false});
-      },90);
+      timer=setTimeout(function(){refreshMapSize();},90);
     });
     mapResizeObs.observe($("mapwrap"));
   }
   drawBlocks();
   refreshMapSize();
+  return true;
+}
+function ensureMap(){
+  /* reserva primeiro (nunca fica sem mapa); com chave, o Google entra por cima */
+  var hasLeaflet=ensureLeafletMap();
+  updateMapProvider();
+  if(googleKey()&&gEngine!=="google"&&!gFailed)loadGoogleMap();
+  if(!hasLeaflet&&gEngine!=="google"&&!googleKey()){
+    showMapWarn("O mapa não carregou. Confira a internet e tente de novo.","Tentar de novo");
+  }
+  refreshMapSize();
 }
 function refreshMapSize(){
-  if(!map)return;
-  function fix(){if(map&&$("map").clientWidth>0)map.invalidateSize({pan:false});}
+  function fix(){
+    if(gEngine==="google"&&gmap&&window.google&&google.maps&&$("gmap").clientWidth>0){
+      var c=gmap.getCenter(),z=gmap.getZoom();
+      google.maps.event.trigger(gmap,"resize");
+      if(c)gmap.setCenter(c);
+      if(z)gmap.setZoom(z);
+    }else if(map&&$("map").clientWidth>0){
+      map.invalidateSize({pan:false});
+    }
+  }
   if(window.requestAnimationFrame)requestAnimationFrame(fix);
   [60,320].forEach(function(ms){setTimeout(fix,ms);});
 }
 function setBase(kind){
   document.querySelectorAll("#baseSeg button").forEach(function(b){
     b.classList.toggle("on",b.getAttribute("data-base")===kind);});
+  if(gEngine==="google"&&gmap){
+    baseKind=kind;gmap.setMapTypeId(googleType(kind));hideMapWarn();refreshMapSize();return;
+  }
+  if(kind==="hibrido")kind="satelite";
   if(kind===baseKind&&baseLayer&&!pendingLayer)return;
   var prevKind=baseKind;
   baseKind=kind;
@@ -737,7 +942,7 @@ function setBase(kind){
     document.querySelectorAll("#baseSeg button").forEach(function(b){
       b.classList.toggle("on",b.getAttribute("data-base")===prevKind);});
     $("tileWarn").querySelector("span").textContent=
-      "Não consegui carregar "+(kind==="satelite"?"o satélite":"as ruas")+". Mantive o mapa anterior — confira a internet e tente de novo.";
+      "Não consegui carregar "+(kind!=="ruas"?"o satélite":"as ruas")+". Mantive o mapa anterior — confira a internet e tente de novo.";
     $("tileWarn").classList.add("show");
   });
   pendingLayer=layer;
@@ -752,6 +957,18 @@ function setBase(kind){
 }
 function retryTiles(silent){
   /* tentativa automática nunca recarrega a página; recarregar é só no toque */
+  if(googleKey()&&gEngine!=="google"){
+    if(window.google&&google.maps&&gLoadedKey&&gLoadedKey!==googleKey()){
+      if(!silent)location.reload();
+      return;
+    }
+    if(silent&&gFailed&&gFailKind==="auth")return;
+    gFailed=false;gFailKind="";
+    if(!silent)toast("Tentando carregar o Google Maps de novo…");
+    loadGoogleMap();
+    return;
+  }
+  if(gEngine==="google"){hideMapWarn();refreshMapSize();return;}
   if(typeof L==="undefined"||mapCssBroken){if(!silent)location.reload();return;}
   if(!map){ensureMap();return;}
   tileErrors=0;$("tileWarn").classList.remove("show");
@@ -761,7 +978,39 @@ function retryTiles(silent){
   if(!silent)toast("Tentando carregar o mapa de novo…");
 }
 function centroid(poly){var la=0,ln=0;poly.forEach(function(p){la+=p[0];ln+=p[1];});return[la/poly.length,ln/poly.length];}
+function drawBlocksGoogle(){
+  clearGoogleOverlays(gPolys);clearGoogleOverlays(gLabels);
+  if(!gmap||!window.google||!google.maps)return;
+  var showLabels=(gmap.getZoom()||0)>=15,placed=[];
+  var proj=gmap.getProjection?gmap.getProjection():null;
+  var scale=Math.pow(2,gmap.getZoom()||14);
+  visibleBlocks().forEach(function(b){
+    if(!b.polygon||b.polygon.length<3)return;
+    var poly=new google.maps.Polygon({
+      paths:b.polygon.map(function(p){return{lat:p[0],lng:p[1]};}),
+      strokeColor:COLORS[b.status],strokeWeight:3,strokeOpacity:1,
+      fillColor:COLORS[b.status],fillOpacity:.42,clickable:true,zIndex:2});
+    poly.setMap(gmap);gPolys.push(poly);
+    poly.addListener("click",function(e){
+      if(drawing){if(e&&e.latLng)addDrawPoint({lat:e.latLng.lat(),lng:e.latLng.lng()});return;}
+      openBlockDetail(b.id);});
+    if(showLabels&&HtmlOverlay){
+      var c=centroid(b.polygon),offY=0;
+      if(proj){
+        var wp=proj.fromLatLngToPoint(new google.maps.LatLng(c[0],c[1]));
+        var pt={x:wp.x*scale,y:wp.y*scale},tries=0;
+        while(tries<4&&placed.some(function(q){
+          return Math.abs(q.x-pt.x)<110&&Math.abs(q.y-(pt.y+offY))<26;})){offY+=28;tries++;}
+        placed.push({x:pt.x,y:pt.y+offY});
+      }
+      var label=new HtmlOverlay(c[0],c[1],
+        esc(b.code?b.code+" · ":"")+esc(b.name),"block-label gmap-label",offY);
+      label.setMap(gmap);gLabels.push(label);
+    }
+  });
+}
 function drawBlocks(){
+  if(gEngine==="google"){drawBlocksGoogle();return;}
   if(!map||!blocksLayer)return;
   blocksLayer.clearLayers();
   var showLabels=map.getZoom()>=15,placed=[];
@@ -779,15 +1028,27 @@ function drawBlocks(){
     poly.on("click",function(e){if(drawing)return;L.DomEvent.stopPropagation(e);openBlockDetail(b.id);});
   });
 }
+function renderHere(){
+  if(gHere){try{gHere.setMap(null);}catch(e){}gHere=null;}
+  if(hereMarker&&map){map.removeLayer(hereMarker);hereMarker=null;}
+  if(!hereLatLng)return;
+  if(gEngine==="google"&&gmap&&window.google&&google.maps){
+    gHere=new google.maps.Marker({
+      position:{lat:hereLatLng[0],lng:hereLatLng[1]},map:gmap,clickable:false,zIndex:9,
+      icon:{path:google.maps.SymbolPath.CIRCLE,scale:10,fillColor:"#2f8cff",
+        fillOpacity:.95,strokeColor:"#ffffff",strokeWeight:3}});
+  }else if(map&&typeof L!=="undefined"){
+    hereMarker=L.circleMarker(hereLatLng,{radius:10,color:"#0b5ed7",weight:3,fillColor:"#2f8cff",fillOpacity:.9}).addTo(map);
+  }
+}
 function locateMe(){
-  ensureMap();if(!map)return;
+  ensureMap();if(!mapReady()){toast("O mapa ainda está carregando. Tente de novo.");return;}
   if(!navigator.geolocation){toast("Este aparelho não oferece localização.");return;}
   toast("Procurando sua localização…");
   navigator.geolocation.getCurrentPosition(function(pos){
     var ll=[pos.coords.latitude,pos.coords.longitude];
-    if(hereMarker)map.removeLayer(hereMarker);
-    hereMarker=L.circleMarker(ll,{radius:10,color:"#0b5ed7",weight:3,fillColor:"#2f8cff",fillOpacity:.9}).addTo(map);
-    map.setView(ll,Math.max(map.getZoom(),16));
+    hereLatLng=ll;renderHere();
+    mapSetView(ll[0],ll[1],Math.max(currentZoom(),16));
     var found=blockAt(ll);
     if(found){toast("Você está em/perto de: "+(found.code?found.code+" · ":"")+found.name);highlightBlock(found);}
     else toast("Localização marcada no mapa.");
@@ -807,17 +1068,17 @@ function blockAt(ll){
   return bd<0.004?best:null;
 }
 function highlightBlock(b){
-  if(!map||!b.polygon)return;
-  map.fitBounds(L.latLngBounds(b.polygon).pad(0.35));
-  refreshMapSize();
+  if(!b.polygon)return;
+  ensureMap();
+  mapFitPoints(b.polygon);
 }
 /* ============ desenho da quadra ============ */
 var drawing=false,drawPts=[],redrawId=null;
 function startDraw(forId){
-  ensureMap();if(!map){toast("O mapa ainda está carregando. Tente de novo.");return;}
+  ensureMap();if(!mapReady()){toast("O mapa ainda está carregando. Tente de novo.");return;}
   drawing=true;drawPts=[];redrawId=forId||null;
-  if(map.doubleClickZoom)map.doubleClickZoom.disable();
-  if(map.dragging)map.dragging.enable();
+  if(map&&map.doubleClickZoom)map.doubleClickZoom.disable();
+  if(map&&map.dragging)map.dragging.enable();
   $("drawBar").classList.add("show");$("btnDraw").style.display="none";
   $("drawTitle").textContent=redrawId?"Redesenhando a quadra":"Desenhando quadra";
   updateDrawHint();renderDraw();
@@ -832,7 +1093,28 @@ function updateDrawHint(){
   $("drawDone").style.opacity=drawPts.length<3?.5:1;
 }
 function addDrawPoint(latlng){drawPts.push([latlng.lat,latlng.lng]);renderDraw();updateDrawHint();}
+function renderDrawGoogle(){
+  clearGoogleOverlays(gDrawOverlays);
+  if(!gmap||!window.google||!google.maps||!drawPts.length)return;
+  var path=drawPts.map(function(p){return{lat:p[0],lng:p[1]};});
+  if(drawPts.length>1){
+    var line=new google.maps.Polyline({path:path,clickable:false,zIndex:7,
+      strokeColor:"#0b5ed7",strokeOpacity:0,strokeWeight:3,
+      icons:[{icon:{path:"M 0,-1 0,1",strokeColor:"#0b5ed7",strokeOpacity:1,scale:3},
+        offset:"0",repeat:"14px"}]});
+    line.setMap(gmap);gDrawOverlays.push(line);
+  }
+  if(drawPts.length>2){
+    var area=new google.maps.Polygon({paths:path,clickable:false,zIndex:6,
+      strokeColor:"#0b5ed7",strokeWeight:2,fillColor:"#2f8cff",fillOpacity:.25});
+    area.setMap(gmap);gDrawOverlays.push(area);
+  }
+  if(HtmlOverlay)drawPts.forEach(function(p,i){
+    var pt=new HtmlOverlay(p[0],p[1],String(i+1),"pt-num gmap-pt",0);
+    pt.setMap(gmap);gDrawOverlays.push(pt);});
+}
 function renderDraw(){
+  if(gEngine==="google"){renderDrawGoogle();return;}
   if(!map||!drawLayer)return;
   drawLayer.clearLayers();
   if(!drawPts.length)return;
@@ -845,7 +1127,8 @@ function stopDraw(){drawing=false;drawPts=[];redrawId=null;
   if(map&&map.doubleClickZoom)map.doubleClickZoom.enable();
   if(map&&map.dragging&&coarsePointer())map.dragging.disable();
   $("drawBar").classList.remove("show");$("btnDraw").style.display="";
-  if(drawLayer)drawLayer.clearLayers();refreshMapSize();}
+  if(drawLayer)drawLayer.clearLayers();
+  clearGoogleOverlays(gDrawOverlays);refreshMapSize();}
 function overlapWith(poly,ignoreId){
   var c=centroid(poly);
   return state.blocks.filter(function(b){
@@ -1499,7 +1782,7 @@ function generateMapImage(){
     });
     x.restore();
     x.font="600 22px Arial";
-    var attrText=baseKind==="satelite"?"© Esri, Maxar":"© OpenStreetMap";
+    var attrText=baseKind!=="ruas"?"© Esri, Maxar":"© OpenStreetMap";
     var attrW=x.measureText(attrText).width+28;
     x.fillStyle="rgba(255,255,255,.85)";x.fillRect(W-attrW,mapTop+mapH-36,attrW,36);
     x.fillStyle="#526a84";x.textAlign="right";
@@ -1562,7 +1845,9 @@ function openShareMap(){
       '<strong style="color:#159a4c">verde feita</strong>, '+
       '<strong style="color:#d97706">laranja metade</strong> e '+
       '<strong style="color:#e23b3b">vermelho falta</strong>. '+
-      'A foto usa o mapa de '+(baseKind==="satelite"?"satélite":"ruas")+'.</p>'+
+      (gEngine==="google"
+        ?'A foto é gerada com as quadras marcadas sobre o mapa reserva de '+(baseKind!=="ruas"?"satélite":"ruas")+', para poder compartilhar no WhatsApp.</p>'
+        :'A foto usa o mapa de '+(baseKind!=="ruas"?"satélite":"ruas")+'.</p>')+
       '<div class="share-preview"><img src="'+shareMapUrl+'" alt="Foto do mapa com as quadras marcadas"></div>'+
       '<p class="muted small" style="margin-top:12px">'+(canShareFile
         ?"Toque em enviar e escolha o WhatsApp na lista do aparelho."
@@ -2314,7 +2599,7 @@ function openImportPreview(data){
     if(map&&touched.length){
       var bounds=[];
       touched.forEach(function(b){b.polygon.forEach(function(p){bounds.push(p);});});
-      try{map.fitBounds(L.latLngBounds(bounds).pad(0.25));}catch(e){}
+      try{mapFitPoints(bounds);}catch(e){}
       refreshMapSize();
     }
     toast((nNew?nNew+" quadra(s) importada(s)":"")+
@@ -2388,6 +2673,15 @@ function renderAjustes(){
   $("view-ajustes").innerHTML='<div class="grid">'+
   '<div class="card"><h2>Cidade</h2><p class="muted">'+esc(state.city?state.city.name:"Nenhuma cidade escolhida")+'</p>'+
     '<button class="btn ghost sm" id="btnChangeCity" style="margin-top:12px">Trocar cidade</button></div>'+
+  '<div class="card"><h2>Mapa do Google</h2>'+
+    '<p class="muted small" id="googleStatus"></p>'+
+    '<p class="muted small" style="margin-top:8px">Para usar o <strong>Google Maps</strong> (Ruas, Satélite e Híbrido), cole aqui a <strong>sua</strong> chave do Google. Ela fica guardada <strong>só neste navegador</strong> — não vai para o código, para o GitHub nem para o backup. O Google dá <strong>10.000 carregamentos grátis por mês</strong>; acima disso, cobra da sua conta.</p>'+
+    '<label for="googleKeyInput">Chave do Google Maps</label>'+
+    '<input id="googleKeyInput" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="'+(googleKey()?"Chave já salva — cole outra para trocar":"Cole sua chave aqui")+'">'+
+    '<div class="row wrap" style="margin-top:12px">'+
+    '<button class="btn sm" id="btnGoogleKeySave">Salvar chave e usar o Google</button>'+
+    (googleKey()?'<button class="btn ghost sm" id="btnGoogleKeyRemove">Remover chave</button>':"")+'</div>'+
+    '<p class="muted small" style="margin-top:12px"><strong>Como pegar a chave:</strong> no Google Cloud, ative a <strong>Maps JavaScript API</strong> e crie uma chave em Credenciais. Na restrição de site da chave, adicione <strong>carloel27-arch.github.io/*</strong> para ninguém usar sua chave em outro site. Sem chave — ou se o Google falhar — o sistema volta sozinho ao mapa reserva (OpenStreetMap/Esri), sem apagar nada. Trocar a chave recarrega a página uma vez.</p></div>'+
   '<div class="card"><h2>Tela e tema</h2><p class="muted small">Versão da tela (também fica no topo):</p>'+
     '<div class="seg" id="layoutSeg2" style="margin-top:10px">'+
     [["auto","Auto"],["desktop","Computador"],["phone","Celular"]].map(function(m){
@@ -2421,9 +2715,29 @@ function renderAjustes(){
     '<input id="shareBaseInput" type="url" inputmode="url" value="'+esc(transferBase())+'">'+
     '<button class="btn ghost sm" id="btnShareBaseReset" style="margin-top:12px">Voltar ao endereço padrão</button></div>'+
   '<div class="card" style="border-color:#e23b3b"><h2>Apagar tudo</h2>'+
-    '<p class="muted small">Apaga cidade, quadras, grupos, saídas e revisitas deste aparelho. Faça backup antes.</p>'+
+    '<p class="muted small">Apaga cidade, quadras, grupos, saídas, revisitas e a chave do Google Maps deste aparelho. Faça backup antes.</p>'+
     '<button class="btn danger sm" id="btnErase" style="margin-top:12px">Apagar tudo e começar vazio</button></div></div>';
   $("btnChangeCity").addEventListener("click",citySetup);
+  updateMapProvider();
+  $("btnGoogleKeySave").addEventListener("click",function(){
+    var k=$("googleKeyInput").value.trim();
+    if(!k){toast("Cole a chave do Google Maps primeiro.");return;}
+    if(k.length<20||/\s/.test(k)){toast("Essa chave parece incompleta. Confira e cole de novo.");return;}
+    var trocou=!!gLoadedKey&&gLoadedKey!==k;
+    storeGoogleKey(k);gFailed=false;gFailKind="";
+    $("googleKeyInput").value="";
+    if(trocou){toast("Chave trocada. Recarregando para usar a chave nova…");
+      setTimeout(function(){location.reload();},700);return;}
+    toast("Chave salva neste aparelho. Carregando o Google Maps…");
+    ensureMap();loadGoogleMap();renderAjustes();
+  });
+  var gRemove=$("btnGoogleKeyRemove");
+  if(gRemove)gRemove.addEventListener("click",function(){
+    storeGoogleKey("");gFailed=false;gFailKind="";
+    if(gEngine==="google")fallbackToLeaflet();
+    updateMapProvider();renderAjustes();
+    toast("Chave removida. O sistema voltou ao mapa reserva.");
+  });
   $("layoutSeg2").querySelectorAll("[data-layout-mode]").forEach(function(b){
     b.addEventListener("click",function(){setLayoutMode(b.getAttribute("data-layout-mode"));renderAjustes();});});
   $("themeSeg").querySelectorAll("[data-theme-set]").forEach(function(b){
@@ -2461,7 +2775,9 @@ function renderAjustes(){
     confirmBox("Apagar tudo?","Todos os dados deste aparelho serão apagados e o sistema começa vazio. Isso não tem volta sem backup.","Apagar tudo",function(){
       var keepLayout=state.layoutMode,keepTheme=state.theme;
       state=blank();state.layoutMode=keepLayout;state.theme=keepTheme;save();
-      if(map&&state.city==null)map.setView([PACAJA.lat,PACAJA.lng],PACAJA.zoom);
+      storeGoogleKey("");gFailed=false;gFailKind="";
+      if(gEngine==="google")fallbackToLeaflet();
+      mapSetView(PACAJA.lat,PACAJA.lng,PACAJA.zoom);
       updateCityLabels();drawBlocks();renderAll();showView("inicio");citySetup();});});
 }
 /* arquivo único e limpo: sem o mapa/listas já renderizados nesta sessão,
@@ -2471,8 +2787,15 @@ function cleanHtmlFile(){
   ["view-inicio","view-resumo","view-saidas","view-grupos","view-revisitas","view-relatorio","view-ajustes","view-mais",
    "blockList","mapFilters","sideNav","bottomnav","sheet","toast"].forEach(function(id){
     var el=root.querySelector("#"+id);if(el){el.innerHTML="";el.classList.remove("show");}});
-  var mapEl=root.querySelector("#map");
-  if(mapEl){mapEl.innerHTML="";mapEl.className="";mapEl.removeAttribute("style");mapEl.removeAttribute("tabindex");}
+  ["#map","#gmap"].forEach(function(sel){
+    var el=root.querySelector(sel);
+    if(el){el.innerHTML="";el.className="";el.removeAttribute("style");el.removeAttribute("tabindex");}});
+  root.querySelectorAll('script[src*="maps.googleapis.com"]').forEach(function(el){el.remove();});
+  var prov=root.querySelector("#mapProvider");
+  if(prov)prov.textContent="Mapa reserva (OpenStreetMap/Esri). Para usar o Google Maps, cole sua chave em Ajustes.";
+  var hyb=root.querySelector("#baseHybrid");if(hyb)hyb.style.display="none";
+  root.querySelectorAll("#baseSeg button").forEach(function(b){
+    b.classList.toggle("on",b.getAttribute("data-base")==="ruas");});
   ["overlay","drawBar","assignBar","tileWarn"].forEach(function(id){
     var el=root.querySelector("#"+id);if(el)el.classList.remove("show");});
   var drawBtn=root.querySelector("#btnDraw");if(drawBtn)drawBtn.removeAttribute("style");
@@ -2492,7 +2815,7 @@ function restoreFrom(text){
     confirmBox("Restaurar backup?","Os dados atuais deste aparelho serão substituídos pelo backup ("+data.blocks.length+" quadra(s), "+data.groups.length+" grupo(s)).","Restaurar",function(){
       state=Object.assign(blank(),data);save();
       applyTheme();applyLayout();updateCityLabels();
-      if(map&&state.city)map.setView([state.city.lat,state.city.lng],state.city.zoom||14);
+      if(state.city)mapSetView(state.city.lat,state.city.lng,state.city.zoom||14);
       drawBlocks();renderAll();toast("Backup restaurado.");});
   }catch(e){toast("Esse backup não é válido. Confira o arquivo/texto.");}
 }
@@ -2501,7 +2824,7 @@ function renderMais(){
   var items=[["grupos","Grupos","Grupos e designações de quadras"],
     ["revisitas","Revisitas","Revisitas e estudos (reservado)"],
     ["relatorio","Relatório","Cobertura por grupo e bairro"],
-    ["ajustes","Ajustes","Cidade, tela, tema e backup"]];
+    ["ajustes","Ajustes","Cidade, mapa do Google, tela, tema e backup"]];
   $("view-mais").innerHTML='<div class="menu-list">'+items.map(function(it){
     return '<button class="list-item" data-goto="'+it[0]+'"><span style="width:26px;height:26px;color:var(--accent)">'+icon(it[0])+'</span>'+
       '<span style="flex:1"><strong>'+it[1]+'</strong><br><span class="muted small">'+it[2]+"</span></span><span class='muted'>›</span></button>";
@@ -2516,7 +2839,7 @@ function renderAll(){
 }
 function setLayoutMode(mode){state.layoutMode=mode;save();applyLayout();}
 function init(){
-  load();buildNav();applyTheme();applyLayout();updateCityLabels();
+  load();buildNav();applyTheme();applyLayout();updateCityLabels();updateMapProvider();
   $("themeBtn").addEventListener("click",function(){
     state.theme=document.body.getAttribute("data-theme")==="noite"?"dia":"noite";
     save();applyTheme();if(currentView==="ajustes")renderAjustes();refreshMapSize();});
