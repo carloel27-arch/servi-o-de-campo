@@ -1,14 +1,14 @@
 /* Pregação de Campo — aplicativo instalável (GitHub Pages).
    Guarda só os arquivos do sistema para abrir rápido e instalar.
    Os dados das quadras continuam salvos no navegador de cada aparelho. */
-const CACHE = "pregacao-de-campo-v6";
+const CACHE = "pregacao-de-campo-v7";
 const ASSETS = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
   "./icon-192.png",
   "./icon-512.png",
-  "./icon-192.png?v=6",
+  "./icon-192.png?v=7",
 ];
 
 self.addEventListener("install", (event) => {
