@@ -272,6 +272,9 @@ body[data-theme="noite"] .overlay{background:rgba(0,0,0,.72)}
 .sheet-foot{background:transparent}
 .status-pick button,.sides button{min-height:58px;border-radius:16px}
 .searchbox input{min-height:56px;background:var(--surface);box-shadow:var(--shadow)}
+.app-install{display:flex;gap:14px;align-items:center}
+.app-install img{width:76px;height:76px;border-radius:20px;flex:none;object-fit:cover;box-shadow:var(--shadow)}
+@media (max-width:430px){.app-install img{width:64px;height:64px;border-radius:17px}}
 .install-steps{display:none;margin-top:14px;background:var(--surface2);border:1px solid var(--line);border-radius:18px;padding:16px}
 .install-steps.show{display:block}
 .install-steps ol{margin:8px 0 0;padding-left:22px;display:grid;gap:7px}
@@ -2718,8 +2721,9 @@ function renderAjustes(){
     '<button data-theme-set="dia" class="'+(document.body.getAttribute("data-theme")==="dia"?"on":"")+'">'+icon("sol")+'<span>Dia</span></button>'+
     '<button data-theme-set="noite" class="'+(document.body.getAttribute("data-theme")==="noite"?"on":"")+'">'+icon("lua")+'<span>Noite</span></button></div></div>'+
   '<div class="card"><h2>Aplicativo no aparelho</h2>'+
-    '<p class="muted small">'+(isStandaloneApp()?"Você já está usando o sistema como aplicativo neste aparelho.":
-      "Instale no celular ou computador para abrir pela tela inicial, com a fotinha do mapa.")+'</p>'+
+    '<div class="app-install"><img src="icon-512.png" alt="Imagem do aplicativo Serviço de Campo" width="76" height="76">'+
+    '<p class="muted small">'+(isStandaloneApp()?"Você já está usando o sistema como aplicativo neste aparelho, com a imagem do Serviço de Campo.":
+      "Instale no celular ou computador para abrir pela tela inicial, com a imagem do Serviço de Campo.")+'</p></div>'+
     (isStandaloneApp()?"":'<button class="btn block" id="btnInstallApp" style="margin-top:14px">'+icon("baixar")+'<span>Baixar aplicativo</span></button>'+
     '<div class="install-steps" id="installSteps"><strong>Se não abrir a instalação:</strong><ol>'+
     '<li><strong>Android (Chrome):</strong> toque nos três pontinhos e em “Instalar aplicativo” ou “Adicionar à tela inicial”.</li>'+
