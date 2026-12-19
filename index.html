@@ -296,14 +296,35 @@ body[data-layout="desktop"] .quick-grid{grid-template-columns:repeat(4,1fr)}
 .quick-tile.primary .qicon{background:rgba(255,255,255,.2);color:var(--accent-ink)}
 body[data-theme="noite"] .quick-tile.primary .qicon{background:rgba(28,21,3,.16)}
 body[data-layout="desktop"] .redo-grid{grid-template-columns:1fr 1fr}
+/* marca igual à do Grupo Cabral: nome forte espaçado, serviço menor embaixo */
+body[data-theme="dia"]{--brand-1:#1d7fe0;--brand-2:#0b63ce;--brand-3:#084a9e}
+body[data-theme="noite"]{--brand-1:#f0d48a;--brand-2:#d9b45b;--brand-3:#9a7f3f}
+.app-brand{padding:2px 2px 14px}
+.brand-name{font-size:1.18rem;font-weight:800;letter-spacing:.13em;line-height:1.15;white-space:nowrap;background:linear-gradient(100deg,var(--brand-1),var(--brand-2) 55%,var(--brand-3));-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand-sub{margin-top:3px;font-size:.62rem;letter-spacing:.3em;white-space:nowrap;text-transform:uppercase;color:var(--muted)}
+#sidebar .brand{padding:2px 10px 18px}
+#sidebar .brand-name{font-size:clamp(1rem,1.7vw,1.32rem)}
+#sidebar .brand-sub{margin-top:5px;font-size:.68rem}
+body[data-layout="desktop"] .app-brand{display:none}
+@media (max-width:899px){body[data-layout="desktop"] .app-brand{display:block}}
+/* ícones do seletor Auto / Computador / Celular */
+#layoutSeg button svg,#layoutSeg2 button svg{width:17px;height:17px;flex:none}
+#layoutSeg2{display:flex}
+#layoutSeg2 button{flex:1;min-width:0;padding-inline:5px}
+#layoutSeg2 button[data-layout-mode="auto"]{flex:.78}
+#layoutSeg2 button[data-layout-mode="desktop"]{flex:1.42}
+#layoutSeg2 button[data-layout-mode="phone"]{flex:1.02}
+@media (max-width:430px){#layoutSeg button,#layoutSeg2 button{gap:5px}#layoutSeg button svg,#layoutSeg2 button svg{width:15px;height:15px}#layoutSeg2 button{font-size:.8rem;letter-spacing:-.02em}}
 @media print{#bottomnav,#sidebar,.device-bar{display:none!important}body[data-layout="phone"] #app{padding:0;box-shadow:none;max-width:none}body{background:#fff}}
 </style>
 </head>
 <body data-theme="noite" data-layout="phone">
 <div id="app">
   <aside id="sidebar">
-    <div class="brand">Pregação de Campo</div>
-    <p class="side-sub">Quadras, grupos e saídas</p>
+    <div class="brand">
+      <div class="brand-name">GRUPO CABRAL</div>
+      <div class="brand-sub">Serviço de campo</div>
+    </div>
     <button class="btn side-draw" id="sideDraw" type="button">
       <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 21 9l-3.5 11h-11L3 9z"/></svg>
       <span>Desenhar quadra</span>
@@ -314,11 +335,15 @@ body[data-layout="desktop"] .redo-grid{grid-template-columns:1fr 1fr}
   </aside>
   <main>
     <div class="topbar">
+      <div class="app-brand">
+        <div class="brand-name">GRUPO CABRAL</div>
+        <div class="brand-sub">Serviço de campo</div>
+      </div>
       <div class="device-bar">
         <div class="seg" id="layoutSeg" role="group" aria-label="Versão da tela">
-          <button data-layout-mode="auto" type="button">Auto</button>
-          <button data-layout-mode="desktop" type="button">Computador</button>
-          <button data-layout-mode="phone" type="button">Celular</button>
+          <button data-layout-mode="auto" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/></svg><span>Auto</span></button>
+          <button data-layout-mode="desktop" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span>Computador</span></button>
+          <button data-layout-mode="phone" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg><span>Celular</span></button>
         </div>
         <button class="icon-btn" id="themeBtn" type="button" aria-label="Trocar tema dia/noite"></button>
       </div>
@@ -515,7 +540,10 @@ mais:'<path d="M4 7h16M4 12h16M4 17h16"/>',
 sol:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M19.4 4.6l-1.8 1.8M6.4 17.6l-1.8 1.8"/>',
 lua:'<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/>',
 baixar:'<path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 19h16"/>',
-compartilhar:'<circle cx="6" cy="12" r="2.6"/><circle cx="17.5" cy="5.5" r="2.6"/><circle cx="17.5" cy="18.5" r="2.6"/><path d="m8.3 10.8 6.9-4M8.3 13.2l6.9 4"/>' };
+compartilhar:'<circle cx="6" cy="12" r="2.6"/><circle cx="17.5" cy="5.5" r="2.6"/><circle cx="17.5" cy="18.5" r="2.6"/><path d="m8.3 10.8 6.9-4M8.3 13.2l6.9 4"/>',
+auto:'<path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/>',
+computador:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+celular:'<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>' };
 return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(p[name]||"")+"</svg>";}
 var VIEWS=[["inicio","Início"],["mapa","Mapa"],["resumo","Resumo"],["saidas","Saídas"],["grupos","Grupos"],["revisitas","Revisitas"],["relatorio","Relatório"],["ajustes","Ajustes"]];
 var currentView="inicio";
@@ -2684,8 +2712,8 @@ function renderAjustes(){
     '<p class="muted small" style="margin-top:12px"><strong>Como pegar a chave:</strong> no Google Cloud, ative a <strong>Maps JavaScript API</strong> e crie uma chave em Credenciais. Na restrição de site da chave, adicione <strong>carloel27-arch.github.io/*</strong> para ninguém usar sua chave em outro site. Sem chave — ou se o Google falhar — o sistema volta sozinho ao mapa reserva (OpenStreetMap/Esri), sem apagar nada. Trocar a chave recarrega a página uma vez.</p></div>'+
   '<div class="card"><h2>Tela e tema</h2><p class="muted small">Versão da tela (também fica no topo):</p>'+
     '<div class="seg" id="layoutSeg2" style="margin-top:10px">'+
-    [["auto","Auto"],["desktop","Computador"],["phone","Celular"]].map(function(m){
-      return '<button data-layout-mode="'+m[0]+'" class="'+(state.layoutMode===m[0]?"on":"")+'">'+m[1]+"</button>";}).join("")+"</div>"+
+    [["auto","Auto","auto"],["desktop","Computador","computador"],["phone","Celular","celular"]].map(function(m){
+      return '<button data-layout-mode="'+m[0]+'" class="'+(state.layoutMode===m[0]?"on":"")+'">'+icon(m[2])+"<span>"+m[1]+"</span></button>";}).join("")+"</div>"+
     '<p class="muted small" style="margin-top:16px">Tema:</p><div class="seg" id="themeSeg" style="margin-top:10px">'+
     '<button data-theme-set="dia" class="'+(document.body.getAttribute("data-theme")==="dia"?"on":"")+'">'+icon("sol")+'<span>Dia</span></button>'+
     '<button data-theme-set="noite" class="'+(document.body.getAttribute("data-theme")==="noite"?"on":"")+'">'+icon("lua")+'<span>Noite</span></button></div></div>'+
