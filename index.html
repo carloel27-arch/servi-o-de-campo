@@ -3,10 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="light">
 <meta name="description" content="Mapa e controle das quadras da pregação de campo: desenho das áreas, datas, grupos, saídas, revisitas e relatório.">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#145da9">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#070708">
+<meta name="theme-color" content="#145da9">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Pregação">
@@ -321,7 +320,9 @@ body[data-layout="desktop"] .app-brand{display:none}
 @media print{#bottomnav,#sidebar,.device-bar{display:none!important}body[data-layout="phone"] #app{padding:0;box-shadow:none;max-width:none}body{background:#fff}}
 </style>
 </head>
-<body data-theme="noite" data-layout="phone">
+<body data-theme="dia" data-layout="phone">
+<script>/* tema principal: dia (branco com azul); só fica noite quem já escolheu e guardou no aparelho */
+try{var _s=JSON.parse(localStorage.getItem("pregacao-campo-html-v1")||"null");if(_s&&_s.theme==="noite")document.body.setAttribute("data-theme","noite");}catch(e){}</script>
 <div id="app">
   <aside id="sidebar">
     <div class="brand">
@@ -572,7 +573,7 @@ function showView(v){
 }
 /* ============ tema e layout ============ */
 function applyTheme(){
-  var t=state.theme||(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"noite":"dia");
+  var t=state.theme==="noite"?"noite":"dia"; /* padrão principal: dia; noite só com escolha guardada */
   document.body.setAttribute("data-theme",t);
   document.documentElement.style.colorScheme=t==="noite"?"dark":"light";
   var colorScheme=document.querySelector('meta[name="color-scheme"]');
