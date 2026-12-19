@@ -1,20 +1,25 @@
 /* Pregação de Campo — aplicativo instalável (GitHub Pages).
    Guarda só os arquivos do sistema para abrir rápido e instalar.
    Os dados das quadras continuam salvos no navegador de cada aparelho. */
-const CACHE = "pregacao-de-campo-v5";
+const CACHE = "pregacao-de-campo-v6";
 const ASSETS = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
   "./icon-192.png",
   "./icon-512.png",
+  "./icon-192.png?v=6",
 ];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(CACHE)
-      .then((cache) => cache.addAll(ASSETS))
+      /* Um arquivo faltando (ex.: ícone ainda não carregado) não pode
+         travar a atualização: guarda o que der e segue. */
+      .then((cache) =>
+        Promise.all(ASSETS.map((asset) => cache.add(asset).catch(() => {})))
+      )
       .then(() => self.skipWaiting())
   );
 });
