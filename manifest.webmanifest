@@ -1,1 +1,32 @@
-{"background_color":"#eef3f9","description":"Mapa e controle das quadras da pregação de campo: desenho das áreas, datas, grupos, saídas, revisitas e relatório.","display":"standalone","icons":[{"purpose":"any","sizes":"192x192","src":"icon-192.png","type":"image/png"},{"purpose":"any maskable","sizes":"512x512","src":"icon-512.png","type":"image/png"}],"lang":"pt-BR","name":"Pregação de Campo","orientation":"any","scope":"./","short_name":"Pregação","start_url":"./index.html","theme_color":"#145da9"}
+{
+  "background_color": "#eef3f9",
+  "description": "Mapa e controle das quadras da pregação de campo: desenho das áreas, datas, grupos, saídas, revisitas e relatório.",
+  "display": "standalone",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ],
+  "lang": "pt-BR",
+  "name": "Pregação de Campo",
+  "orientation": "any",
+  "scope": "./",
+  "short_name": "Pregação",
+  "start_url": "./index.html",
+  "theme_color": "#145da9"
+}
